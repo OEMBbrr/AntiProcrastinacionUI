@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Notas - AntiProcrastinación</title>
+    <link rel="stylesheet" href="notes.css">
+</head>
+<body>
+
+    <!-- Google Keep Style Header -->
+    <header class="keep-header">
+        <div class="keep-header-left">
+            <button class="icon-btn" id="menu-btn" title="Menú Principal">☰</button>
+            <img src="app_logo.jpg" alt="Logo" class="keep-logo">
+            <span class="keep-title">Notas</span>
+        </div>
+        
+        <div class="keep-header-center">
+            <div class="keep-search-box">
+                <span class="search-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: middle; color: var(--text-muted);"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+                <input type="text" id="search-input" placeholder="Buscar notas...">
+            </div>
+        </div>
+
+        <div class="keep-header-right">
+            <div class="font-size-control">
+                <button class="icon-btn" id="btn-font-sub" title="Disminuir texto">A-</button>
+                <span class="font-size-value" id="font-size-display">14px</span>
+                <button class="icon-btn" id="btn-font-add" title="Aumentar texto">A+</button>
+            </div>
+
+            <button id="btn-notes-help" class="icon-btn" title="Ayuda de Notas" style="width:26px; height:26px; margin-right:10px; border-radius:50%; font-weight:bold; font-size:14px;">!</button>
+
+            <div class="profile-menu-wrap">
+                <button class="profile-trigger icon-btn" id="btn-profile-menu">
+                    <img src="emojis/account_icon.svg" alt="Perfil">
+                </button>
+                <div class="profile-dropdown hidden" id="profile-dropdown">
+                    <div class="dropdown-header" id="user-email-text">Cargando cuenta...</div>
+                    <button class="dropdown-item" data-open-modal="account-modal"><img src="emojis/account_icon.svg" alt="Mi Cuenta" class="menu-icon"> Sincronización</button>
+                    <button class="dropdown-item" data-open-modal="settings-modal"><img src="emojis/settings_icon.svg" alt="Ajustes" class="menu-icon"> Ajustes</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="keep-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="keep-sidebar" id="sidebar">
+            <ul class="nav-links">
+                <li class="filter-chip active" data-filter="all">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span> <span class="nav-text">Notas</span>
+                </li>
+                <li class="nav-chip" id="btn-nav-calendar" style="cursor:pointer;">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span> <span class="nav-text" style="color:var(--text-main);">Calendario</span>
+                </li>
+                <li class="filter-chip" data-filter="general">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span> <span class="nav-text">General</span>
+                </li>
+                <li class="filter-chip" data-filter="tarea">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span> <span class="nav-text">Tareas</span>
+                </li>
+                <li class="filter-chip" data-filter="idea">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></span> <span class="nav-text">Ideas</span>
+                </li>
+                <li class="filter-chip" data-filter="reflexion">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg></span> <span class="nav-text">Reflexiones</span>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content (Editor + Grid) -->
+        <main class="keep-main">
+            
+            <div class="reflection-banner hidden" id="reflection-text">
+                Tu mente es para tener ideas, no para guardarlas.
+            </div>
+
+            <!-- Create Note (Keep Style) -->
+            <div class="keep-create-note">
+                <input type="text" id="note-title-input" class="keep-title-input" placeholder="Título">
+                <textarea id="note-text-input" placeholder="Añade una nota..."></textarea>
+                
+                <div id="note-img-preview" class="hidden">
+                    <img id="img-preview-el" src="" alt="Preview">
+                    <button id="btn-remove-img" class="btn-remove-img">✕</button>
+                </div>
+
+                <div class="create-note-footer">
+                    <div class="category-chips">
+                        <button class="cat-chip active" data-cat="general">General</button>
+                        <button class="cat-chip" data-cat="tarea">Tarea</button>
+                        <button class="cat-chip" data-cat="idea">Idea</button>
+                        <button class="cat-chip" data-cat="reflexion">Reflexión</button>
+                    </div>
+                    <div class="save-actions">
+                        <label class="btn-icon-action" title="Añadir imagen" style="cursor:pointer; display:flex; align-items:center; font-size:1.1rem; padding: 4px; color: var(--text-muted);">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                            <input type="file" id="note-img-input" accept="image/*" style="display:none;">
+                        </label>
+                        <span class="save-status" id="save-status"></span>
+                        <button class="btn-save-note" id="btn-save-note">Guardar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes Grid (Masonry logic via JS or Flex) -->
+            <div class="keep-notes-grid" id="notes-grid">
+                <!-- Dynamic Notes Loaded Here -->
+            </div>
+            
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay hidden" id="account-modal">
+        <div class="modal-card">
+            <h4><img src="emojis/account_icon.svg" alt="Mi Cuenta" class="menu-icon"> Mi Cuenta</h4>
+            <p class="modal-sub">La misma cuenta de Google sincroniza la app Android, el popup y este bloc de notas.</p>
+            <button class="btn-google-login" id="btn-google-login">
+                <span class="google-icon">G</span> Iniciar Sesión con Google
+            </button>
+            <div class="modal-actions">
+                <button class="btn-sm btn-cancel" data-close-modal="account-modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="settings-modal">
+        <div class="modal-card">
+            <h4><img src="emojis/settings_icon.svg" alt="Ajustes" class="menu-icon"> Ajustes</h4>
+            <div class="setting-row">
+                <span class="setting-label"><img src="emojis/dark_mode_icon.svg" alt="" class="menu-icon"> Modo Oscuro</span>
+                <label class="zen-switch setting-switch">
+                    <input type="checkbox" id="dark-mode-switch">
+                    <span class="zen-slider"></span>
+                </label>
+            </div>
+            <div class="setting-row">
+                <span class="setting-label"><img src="emojis/sync_icon.svg" alt="" class="menu-icon"> Bloqueo Cruzado</span>
+                <label class="zen-switch setting-switch">
+                    <input type="checkbox" id="cross-lock-switch">
+                    <span class="zen-slider"></span>
+                </label>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-sm btn-cancel" data-close-modal="settings-modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal EDITOR de nota (como en el teléfono) -->
+    <div class="modal-overlay hidden" id="note-editor-modal">
+        <div class="modal-card note-editor-card">
+            <h4>
+                <svg class="ne-h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                Editar nota
+            </h4>
+            <input type="text" id="edit-title-input" placeholder="Título">
+            <textarea id="edit-content-input" rows="7" placeholder="Escribe tu nota... Las fechas (mañana, lunes, 15/8) se vuelven enlaces."></textarea>
+            <div class="note-editor-cats" id="edit-category-row"></div>
+            <img id="edit-img-preview" class="note-editor-img hidden" alt="Imagen adjunta">
+
+            <!-- Footer simétrico: zona contextual (izq.) | zona de decisión (der.) -->
+            <div class="ne-footer">
+                <div class="ne-zone">
+                    <label for="edit-img-input" class="ne-btn ne-icon-btn" title="Cambiar imagen">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4-4-8 8"/></svg>
+                    </label>
+                    <input type="file" id="edit-img-input" accept="image/*" hidden>
+                    <button class="ne-btn ne-btn-ghost hidden" id="edit-btn-remove-img">Quitar imagen</button>
+                </div>
+                <div class="ne-zone ne-zone-end">
+                    <button class="ne-btn ne-btn-danger" id="edit-btn-delete" data-arm="false">Eliminar</button>
+                    <button class="ne-btn ne-btn-secondary" data-close-modal="note-editor-modal">Cancelar</button>
+                    <button class="ne-btn ne-btn-primary add-widget-btn" id="edit-btn-save">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de ayuda de Notas -->
+    <div id="notes-help-overlay" class="planner-help-overlay hidden">
+        <div class="planner-help-modal">
+            <h2>Cómo usar Notas</h2>
+            <div class="planner-help-body">
+                <h3>CREAR NOTAS</h3>
+                <p>Escribe título, texto y añade una foto si quieres. Usa las categorías (General, Tarea, Idea, Reflexión) para organizar y filtrar.</p>
+                <h3>FECHAS COMO ENLACES</h3>
+                <p>Escribe fechas en el texto — "mañana", "lunes", "15 de agosto", "15/8", "a las 3pm"… — y se convierten en enlaces clicables.</p>
+                <p><span class="help-dot" style="background:#0366d6;"></span> <b>Azul subrayado:</b> clic para crear el cajón de esa fecha en el planificador (te lleva directo a acomodarlo).</p>
+                <p><span class="help-dot" style="background:#28a745;"></span> <b>Verde tachado:</b> el cajón ya existe; clic para abrir ese día del planificador.</p>
+                <p>Si borras el cajón en el planificador, la fecha vuelve a azul automáticamente (verificación cada 10 segundos).</p>
+                <h3>SINCRONIZACIÓN</h3>
+                <p>Todo se sincroniza automáticamente con la app en tu teléfono, donde además puedes leer cada nota completa tocándola.</p>
+            </div>
+            <button id="btn-notes-help-close" class="add-widget-btn" style="align-self:flex-end;">Entendido</button>
+        </div>
+    </div>
+
+    <script src="notes.js"></script>
+</body>
+</html>

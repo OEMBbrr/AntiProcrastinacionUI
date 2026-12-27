@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Planificador Diario - AntiProcrastinación</title>
+    <link rel="stylesheet" href="calendar.css">
+    <link rel="stylesheet" href="day_planner.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="keep-header">
+        <div class="keep-header-left" style="position: relative;">
+            <button class="icon-btn" id="btn-back" title="Volver al Calendario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+            <span class="keep-title" id="day-title">Planificador</span>
+            <span class="sync-status" id="sync-status"></span>
+        </div>
+        
+        <div class="keep-header-right" style="display:flex; align-items:center;">
+            <!-- Create Widget Menu -->
+            <div class="widget-menu-container" style="position: relative; margin-right: 16px;">
+                <div class="add-widget-btn" id="btn-add-widget">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Nuevo
+                </div>
+                <div class="widget-dropdown hidden" id="widget-dropdown" style="top: 100%; right: 0; left: auto; z-index: 1000;">
+                    <button class="widget-option" data-type="checklist"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="11" height="11" rx="2"/><path d="M4.5 7l2 2 3.5-4"/></svg><span>Checklist</span></button>
+                    <button class="widget-option" data-type="numbered"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 3.5h6.5M6 7h6.5M6 10.5h6.5"/><text x="1" y="10.2" font-size="7.5" fill="currentColor" stroke="none">1</text></svg><span>Lista Numerada</span></button>
+                    <button class="widget-option" data-type="bullets"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5.5 3.5h7M5.5 7h7M5.5 10.5h7"/><circle cx="2.4" cy="3.5" r="1" fill="currentColor" stroke="none"/><circle cx="2.4" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="2.4" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg><span>Viñetas</span></button>
+                    <button class="widget-option" data-type="text"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="1.5" width="10" height="11" rx="1.5"/><path d="M4.5 4.5h5M4.5 7h5M4.5 9.5h3"/></svg><span>Texto Libre</span></button>
+                </div>
+            </div>
+            
+            <button id="btn-paste-block" class="add-widget-btn hidden" style="margin-right: 8px; display:inline-flex; align-items:center; gap:6px;" title="Pegar bloque copiado">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg> Pegar
+            </button>
+            
+            <button id="btn-lock-mode" class="add-widget-btn" style="margin-right: 8px; display:inline-flex; align-items:center; gap:6px;" title="Modo construcción: arma tus flujos sin bloqueos"></button>
+
+            <button id="btn-toggle-mode" class="add-widget-btn" style="margin-right: 16px;" title="Alternar Vista">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg> Kanban
+            </button>
+
+            <div class="zoom-controls" style="display:flex; align-items:center; gap:8px; margin-right: 16px;">
+                <button id="btn-zoom-out" class="icon-btn" title="Alejar" style="width:24px; height:24px; font-weight:bold;">-</button>
+                <span id="zoom-level" style="font-size:12px; font-weight:bold; color:var(--text-main); min-width:35px; text-align:center;">100%</span>
+                <button id="btn-zoom-in" class="icon-btn" title="Acercar" style="width:24px; height:24px; font-weight:bold;">+</button>
+            </div>
+
+            <button id="btn-planner-help" class="icon-btn" title="Ayuda del planificador" style="width:26px; height:26px; margin-left:12px; border-radius:50%; font-weight:bold; font-size:14px;">!</button>
+        </div>
+    </header>
+
+    <!-- Editor Layout -->
+    <div class="board-layout">
+        <!-- Background Title -->
+        <div class="board-header" style="position: absolute; top: 0; left: 0; right: 0; z-index: 0; pointer-events: none; padding: 20px 32px;">
+            <h1 class="page-title" id="page-title" style="opacity: 0.5;">Cargando...</h1>
+        </div>
+        
+        <!-- The Infinite Canvas Area -->
+        <div class="canvas-container" id="board-scroll" style="position: relative; z-index: 1;">
+            <div id="board-container" class="board-container" style="position: relative; width: 100%; height: 100%; min-width: 3000px; min-height: 3000px; transform-origin: 0 0; transition: transform 0.1s ease-out;">
+                <!-- Dynamically generated widgets (Absolute Position) -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Template for a widget (Cajón) -->
+    <template id="widget-template">
+        <div class="widget-card" style="position: absolute; left: 50px; top: 50px;">
+            <div class="widget-port port-top" title="Conectar"></div>
+            <div class="widget-port port-right" title="Conectar"></div>
+            <div class="widget-port port-bottom" title="Conectar"></div>
+            <div class="widget-port port-left" title="Conectar"></div>
+            <div class="widget-header">
+                <div class="widget-drag-handle" title="Mover cajón"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg></div>
+                <span class="priority-badge" title="Prioridad"></span>
+                <span class="recurrence-badge" title="Recurrencia"></span>
+                <input type="text" class="widget-title" placeholder="Título del cajón">
+                <span class="widget-time-chip"></span>
+                <button class="widget-props-btn" title="Color, prioridad y hora"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" opacity="0.35"></path><path d="M12 3v18"></path></svg></button>
+                <div class="kanban-controls">
+                    <button class="kanban-btn kanban-left" title="Mover a la izquierda"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+                    <button class="kanban-btn kanban-right" title="Mover a la derecha"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+                </div>
+            </div>
+            <div class="widget-body">
+                <!-- Items go here -->
+            </div>
+            <div class="widget-footer" style="display:flex; justify-content:space-between; align-items:center;">
+                <button class="add-item-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Añadir item</button>
+                <div style="display:flex; gap:4px;">
+                    <button class="widget-copy-block" title="Copiar bloque al portapapeles"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+                    <button class="widget-duplicate" title="Duplicar cajón"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></button>
+                    <button class="widget-delete" title="Eliminar cajón"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Template for an item inside a widget -->
+    <template id="item-template">
+        <div class="widget-item">
+            <div class="item-reorder-controls" style="display:flex; flex-direction:column; gap:2px; margin-right:4px;">
+                <button class="item-up" style="background:none; border:none; padding:0; cursor:pointer; color:var(--text-muted);" title="Subir"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg></button>
+                <button class="item-down" style="background:none; border:none; padding:0; cursor:pointer; color:var(--text-muted);" title="Bajar"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+            </div>
+            <div class="item-prefix"></div>
+            <div class="item-content" contenteditable="true" placeholder="Escribe aquí..."></div>
+            <button class="item-delete"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+    </template>
+
+    <!-- Modal de ayuda del planificador -->
+    <div id="planner-help-overlay" class="planner-help-overlay hidden">
+        <div class="planner-help-modal">
+            <h2>Cómo usar el planificador</h2>
+            <div class="planner-help-body">
+                <h3>CREAR CAJONES</h3>
+                <p>Botón "Nuevo" arriba, o clic derecho sobre un espacio vacío del lienzo.</p>
+                <p>Tipos: Checklist (casillas), Numerada (pasos ordenados), Viñetas y Texto libre.</p>
+                <h3>MOVER Y AJUSTAR</h3>
+                <p>Arrastra el asa de puntos de un cajón para moverlo. Usa el botón de círculo partido para color, prioridad y hora.</p>
+                <h3>CONEXIONES</h3>
+                <p><span class="help-dot" style="background:var(--palette-blue);"></span> Flujo: secuencia de pasos. El destino se bloquea (candado) hasta completar TODO el anterior.</p>
+                <p><span class="help-dot" style="background:var(--palette-orange);"></span> Dependencia: el destino se bloquea hasta que INICIES el anterior (1 casilla marcada).</p>
+                <p><span class="help-dot" style="background:var(--palette-purple);"></span> Jerarquía: al completar el padre, auto-marca a sus hijos en cascada.</p>
+                <p><span class="help-dot" style="background:#ffffff;box-shadow:0 0 2px rgba(0,0,0,.5);"></span> Decorativa: línea blanca decorativa, no hace nada.</p>
+                <p>Un cajón sin ítems nunca bloquea. Las numeradas/viñetas son "cables": no se bloquean y dejan pasar el flujo y la cascada de jerarquía hasta el checklist anterior/siguiente. Un cajón bloqueado sigue pudiendo MOVERSE y conectarse con líneas decorativas.</p>
+                <p>Toda línea nace Decorativa (blanca): elige su función en la barra al clicarla. Cualquier línea se puede cambiar o borrar libremente, EXCEPTO si alguno de sus dos cajones está bloqueado por candado.</p>
+                <p>Para crear: arrastra desde el puerto lateral de un cajón hasta otro. Para editar o borrar: haz clic cerca de la línea.</p>
+                <h3>ZOOM</h3>
+                <p>Botones + y − de la cabecera, o Ctrl + rueda del ratón.</p>
+                <h3>SINCRONIZACIÓN</h3>
+                <p>Todo se guarda y sincroniza automáticamente con la app en tu teléfono.</p>
+            </div>
+            <button id="btn-planner-help-close" class="add-widget-btn" style="align-self:flex-end;">Entendido</button>
+        </div>
+    </div>
+
+    <!-- Confirmación estilizada dentro de la página -->
+    <div id="confirm-overlay" class="planner-help-overlay hidden" style="z-index:4000;">
+        <div class="confirm-modal">
+            <p id="confirm-message"></p>
+            <div class="confirm-actions">
+                <button id="btn-confirm-cancel" class="add-widget-btn">Cancelar</button>
+                <button id="btn-confirm-ok" class="confirm-danger">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="day_planner.js"></script>
+</body>
+</html>

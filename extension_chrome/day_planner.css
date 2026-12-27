@@ -1,0 +1,806 @@
+.board-layout {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 64px);
+    background-color: var(--bg-color);
+    background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+    background-size: 20px 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.board-header {
+    display: flex;
+    align-items: center;
+    padding: 20px 32px;
+}
+
+.page-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+    margin-right: auto;
+}
+
+.keep-header-right button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#btn-toggle-mode {
+    background: var(--surface-color);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md, 8px);
+    box-shadow: none;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+#btn-toggle-mode:hover {
+    background: var(--bg-color);
+    border-color: var(--accent-color);
+}
+
+/* Mensajes de estado: anclados junto al nombre del planificador,
+   fuera del flujo para NO empujar los botones del header */
+.sync-status {
+    position: absolute;
+    left: 100%;
+    margin-left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+    max-width: 46vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.add-widget-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--accent-color);
+    color: #fff;
+    border: none;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    border-radius: var(--radius-sm, 6px);
+    cursor: pointer;
+    font-weight: 500;
+    transition: filter 0.2s;
+}
+
+.add-widget-btn:hover {
+    filter: brightness(1.1);
+}
+
+.confirm-danger {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    background: #d73a49;
+    color: #fff;
+    border: none;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    border-radius: var(--radius-sm, 6px);
+    cursor: pointer;
+    font-weight: 500;
+    transition: filter 0.2s;
+}
+
+.confirm-danger:hover {
+    filter: brightness(1.1);
+}
+
+.canvas-container {
+    flex: 1;
+    position: relative;
+    width: 100vw;
+    height: calc(100vh - 64px);
+    overflow: auto;
+}
+
+.widget-card {
+    min-width: 250px;
+    background: var(--surface-color);
+    border-radius: var(--radius-md, 8px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    min-height: 100px;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid transparent;
+    transition: box-shadow 0.2s, border-color 0.2s;
+    resize: both;
+    overflow: hidden;
+    position: absolute;
+}
+
+/* Cajón con color personalizado */
+.widget-card.has-color {
+    border-left-color: var(--widget-color);
+}
+.widget-card.has-color .widget-header {
+    background: color-mix(in srgb, var(--widget-color) 10%, transparent);
+}
+.widget-card.connect-target {
+    outline: 2px dashed var(--accent-color);
+    outline-offset: 3px;
+}
+
+/* Badge de prioridad */
+.priority-badge {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: none;
+}
+.priority-badge.visible { display: block; }
+.priority-badge.low { background: var(--palette-green); }
+.priority-badge.medium { background: var(--palette-orange); }
+.priority-badge.high { background: var(--palette-red); }
+
+/* Chip de hora */
+.widget-time-chip {
+    display: none;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(0,0,0,0.08);
+    color: var(--text-main);
+    padding: 1px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+.widget-time-chip.visible { display: inline-block; }
+html[data-theme="dark"] .widget-time-chip { background: rgba(255,255,255,0.12); }
+
+/* Botón de propiedades */
+.widget-props-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+}
+.widget-props-btn:hover {
+    background: var(--hover-bg, rgba(90, 110, 97, 0.08));
+    color: var(--accent-color);
+}
+
+/* Popover de propiedades */
+.widget-props-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 8px;
+    z-index: 3000;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 210px;
+}
+.widget-props-popover.hidden { display: none; }
+.widget-props-popover .props-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.widget-props-popover .props-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.widget-props-popover .color-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.15s;
+}
+.widget-props-popover .color-swatch:hover { transform: scale(1.12); }
+.widget-props-popover .color-swatch.active {
+    border-color: var(--text-main);
+    box-shadow: 0 0 0 2px var(--surface-color) inset;
+}
+.widget-props-popover .swatch-none {
+    background: var(--surface-color);
+    position: relative;
+    border: 2px solid var(--border-color);
+}
+.widget-props-popover .swatch-none::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 14px; height: 2px;
+    background: var(--danger-color);
+    transform: translate(-50%, -50%) rotate(-45deg);
+    border-radius: 1px;
+}
+.widget-props-popover select,
+.widget-props-popover input[type="time"] {
+    padding: 5px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    background: var(--surface-color);
+    color: var(--text-main);
+    outline: none;
+    flex: 1;
+}
+.widget-props-popover select:focus,
+.widget-props-popover input[type="time"]:focus { border-color: var(--accent-color); }
+.widget-props-popover input[type="date"] {
+    padding: 5px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    background: var(--surface-color);
+    color: var(--text-main);
+    outline: none;
+    flex: 1;
+}
+.widget-props-popover input[type="date"]:focus { border-color: var(--accent-color); }
+.widget-props-popover .rec-dates-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* Badge de recurrencia en bloques */
+.recurrence-badge {
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(99, 110, 114, 0.15);
+    color: var(--text-muted);
+    flex-shrink: 0;
+    display: none;
+    align-items: center;
+    gap: 3px;
+}
+.recurrence-badge.visible { display: inline-flex; }
+.recurrence-badge.badge-daily { background: rgba(40, 167, 69, 0.15); color: #28a745; }
+.recurrence-badge.badge-weekly { background: rgba(111, 66, 193, 0.15); color: #6f42c1; }
+
+/* Puertos de conexión (estilo node-editor) */
+.widget-port {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--surface-color);
+    border: 2px solid var(--accent-color);
+    cursor: crosshair;
+    opacity: 0;
+    transition: opacity 0.15s, transform 0.15s, background 0.15s;
+    z-index: 20;
+}
+.widget-card:hover .widget-port { opacity: 1; }
+.widget-port:hover {
+    transform: scale(1.35);
+    background: var(--accent-color);
+}
+.widget-port.port-top { top: 3px; left: calc(50% - 7px); }
+.widget-port.port-right { right: 3px; top: calc(50% - 7px); }
+.widget-port.port-bottom { bottom: 3px; left: calc(50% - 7px); }
+.widget-port.port-left { left: 3px; top: calc(50% - 7px); }
+
+/* Capa SVG de conexiones */
+#connections-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: visible;
+}
+#connections-layer path.connection-line {
+    pointer-events: stroke;
+    cursor: pointer;
+    fill: none;
+    stroke-width: 2;
+    transition: stroke-width 0.15s;
+}
+/* Gancho de clic ancho e invisible bajo cada línea: amplía la zona táctil */
+#connections-layer path.connection-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 14;
+    pointer-events: stroke;
+    cursor: pointer;
+}
+
+/* Modal de ayuda del planificador */
+.planner-help-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.planner-help-overlay.hidden { display: none; }
+.planner-help-modal {
+    background: var(--surface-color, #fff);
+    color: var(--text-main, #222);
+    border-radius: 14px;
+    padding: 22px 26px;
+    width: min(520px, 90vw);
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+.planner-help-modal h2 { margin: 0 0 10px; font-size: 18px; }
+.planner-help-body { overflow-y: auto; flex: 1; }
+.planner-help-body h3 {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    margin: 14px 0 4px;
+    color: var(--accent-color, #444);
+}
+.planner-help-body p { margin: 3px 0; font-size: 13px; line-height: 1.45; }
+.help-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+#connections-layer path.connection-line.type-FLOW {
+    stroke: var(--palette-blue);
+}
+#connections-layer path.connection-line.type-DEPENDENCY {
+    stroke: var(--palette-orange);
+    stroke-dasharray: 7 5;
+}
+#connections-layer path.connection-line.type-HIERARCHY {
+    stroke: var(--palette-purple);
+    stroke-width: 1.5;
+}
+#connections-layer path.connection-line:hover { stroke-width: 3.5; }
+#connections-layer path.connection-line.selected {
+    stroke-width: 3.5;
+    filter: drop-shadow(0 0 3px rgba(0,0,0,0.35));
+}
+#connections-layer path.connection-temp {
+    fill: none;
+    stroke: var(--accent-color);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+    opacity: 0.75;
+}
+
+/* Toolbar flotante de conexión seleccionada */
+.connection-toolbar {
+    position: absolute;
+    z-index: 2500;
+    display: flex;
+    gap: 2px;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    padding: 3px;
+    transform-origin: center bottom;
+}
+.connection-toolbar button {
+    background: transparent;
+    border: none;
+    padding: 4px 7px;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.connection-toolbar button:hover { background: var(--hover-bg, rgba(90,110,97,0.08)); color: var(--text-main); }
+.connection-toolbar button.active-type { color: #fff; }
+.connection-toolbar button.tt-FLOW.active-type { background: var(--palette-blue); }
+.connection-toolbar button.tt-DEPENDENCY.active-type { background: var(--palette-orange); }
+.connection-toolbar button.tt-HIERARCHY.active-type { background: var(--palette-purple); }
+.connection-toolbar button.conn-delete:hover { color: var(--danger-color); background: rgba(215,58,73,0.1); }
+
+/* Ocultar conexiones y puertos en modo Kanban/lista */
+.board-container.list-mode #connections-layer { display: none !important; }
+.board-container.list-mode .widget-port { display: none; }
+
+/* Kanban / List Mode Styles */
+.board-container.list-mode {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+    height: auto;
+    width: max-content;
+    min-width: 100%;
+    transform-origin: 0 0;
+}
+
+.board-container.list-mode .widget-card {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    flex-shrink: 0;
+    resize: none !important;
+    height: auto !important;
+    max-height: calc(100vh - 100px);
+}
+
+.board-container.list-mode .widget-card .widget-drag-handle {
+    cursor: default;
+}
+
+.board-container.list-mode .kanban-controls {
+    display: flex;
+}
+
+.kanban-controls {
+    display: none;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.kanban-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    padding: 2px;
+}
+
+.kanban-btn:hover {
+    color: var(--text-main);
+}
+
+.widget-card.dragging {
+    box-shadow: 0 12px 32px rgba(0,0,0,0.15);
+    z-index: 1000;
+}
+
+.widget-header {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+    gap: 8px;
+    background: var(--hover-bg, rgba(90, 110, 97, 0.03));
+    border-radius: 8px 8px 0 0;
+}
+
+.widget-drag-handle {
+    cursor: grab;
+    color: var(--text-muted);
+}
+.widget-drag-handle:active { cursor: grabbing; }
+
+.widget-title {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-main);
+    outline: none;
+}
+
+.widget-type-select {
+    border: 1px solid var(--border-color);
+    background: var(--surface-color);
+    color: var(--text-main);
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 0.8rem;
+    outline: none;
+}
+
+.widget-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+}
+.widget-delete:hover {
+    background: rgba(215, 58, 73, 0.1);
+    color: var(--danger-color);
+}
+.widget-duplicate {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+}
+.widget-duplicate:hover {
+    background: rgba(3, 102, 214, 0.1);
+    color: var(--accent-color);
+}
+.widget-copy-block {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+}
+.widget-copy-block:hover {
+    background: rgba(40, 167, 69, 0.1);
+    color: #28a745;
+}
+
+.widget-body {
+    padding: 12px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.widget-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    position: relative;
+}
+
+.item-drag-handle {
+    color: var(--text-muted);
+    cursor: grab;
+    padding: 4px 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.widget-item:hover .item-drag-handle { opacity: 1; }
+.widget-item.dragging { opacity: 0.5; }
+
+.item-prefix {
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    color: var(--text-main);
+}
+
+.item-prefix input[type="checkbox"] {
+    accent-color: var(--accent-color);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.item-content {
+    flex: 1;
+    min-height: 24px;
+    padding: 4px;
+    outline: none;
+    color: var(--text-main);
+    word-break: break-word;
+    font-size: 0.95rem;
+}
+
+.item-content:empty:before {
+    content: attr(placeholder);
+    color: var(--text-muted);
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.item-content.checked {
+    text-decoration: line-through;
+    color: var(--text-muted);
+    opacity: 0.7;
+}
+
+.item-delete {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.widget-item:hover .item-delete { opacity: 1; }
+.item-delete:hover { color: var(--danger-color); }
+
+.widget-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.add-item-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    transition: background 0.2s, color 0.2s;
+}
+
+.add-item-btn:hover {
+    background: var(--hover-bg, rgba(90, 110, 97, 0.05));
+    color: var(--text-main);
+}
+
+.widget-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm, 6px);
+    box-shadow: var(--shadow-md, 0 4px 12px rgba(0,0,0,0.1));
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    z-index: 2000;
+    overflow: hidden;
+}
+
+.widget-dropdown.hidden {
+    display: none;
+}
+
+/* Menú contextual del lienzo (click derecho) */
+.context-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: auto;
+    z-index: 5000;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.22);
+}
+
+.widget-option {
+    background: transparent;
+    border: none;
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.95rem;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.widget-option:hover {
+    background: var(--hover-bg, rgba(90, 110, 97, 0.05));
+}
+
+/* ================================================================
+   LÍNEAS FUNCIONALES — cajón bloqueado por FLOW/DEPENDENCY
+   (mismo concepto que la app: overlay negro + candado + borde rojo)
+   ================================================================ */
+.widget-card.widget-blocked {
+    border-color: #d73a49 !important;
+}
+
+.widget-card .widget-lock-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: rgba(20, 20, 25, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: inherit;
+    pointer-events: auto;
+    cursor: not-allowed;
+}
+
+.widget-card .widget-lock-overlay span {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    padding: 0 8px;
+}
+
+/* Confirmación estilizada dentro de la página */
+.confirm-modal {
+    background: var(--surface-color, #fff);
+    color: var(--text-main, #222);
+    border-radius: 14px;
+    padding: 20px 24px;
+    width: min(360px, 88vw);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+}
+.confirm-modal p { margin: 0 0 16px; font-size: 15px; line-height: 1.45; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.confirm-danger {
+    background: #d73a49;
+    color: #ffffff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.confirm-danger:hover { background: #c0303e; }
+#connections-layer path.connection-line.type-DECOR {
+    stroke: #ffffff;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.4));
+}
+/* El candado pasa a ser SOLO visual: mover el cajón y crear conexiones
+   desde sus puertos sigue funcionando; lo bloqueado es completarlo. */
+.widget-card .widget-lock-overlay {
+    pointer-events: none;
+}
+
+.widget-card.widget-blocked input[type="checkbox"],
+.widget-card.widget-blocked .widget-title,
+.widget-card.widget-blocked .item-content,
+.widget-card.widget-blocked .item-delete,
+.widget-card.widget-blocked .item-up,
+.widget-card.widget-blocked .item-down,
+.widget-card.widget-blocked .add-item-btn {
+    pointer-events: none;
+    cursor: not-allowed;
+}
+
+.widget-card.widget-blocked input[type="checkbox"],
+.widget-card.widget-blocked .add-item-btn {
+    opacity: 0.45;
+}
+
+/* Botón de tipo bloqueado (línea funcional inmutable) */
+.connection-toolbar button.locked-type {
+    opacity: 0.35;
+    pointer-events: none;
+}

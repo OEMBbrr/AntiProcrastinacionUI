@@ -1,0 +1,42 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master, oemb-sync ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Compilar AntiProcrastinacion APK (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Restaurar debug.keystore (mismo SHA-1)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+          fi
+
+      - name: Configurar Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar APK debug
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Subir APK compilada
+        uses: actions/upload-artifact@v4
+        with:
+          name: AntiProcrastinacion-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

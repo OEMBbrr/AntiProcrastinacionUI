@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Calendario - AntiProcrastinación</title>
+    <link rel="stylesheet" href="calendar.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="keep-header">
+        <div class="keep-header-left">
+            <button class="icon-btn" id="btn-back" title="Volver a Notas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg></button>
+            <span class="keep-title">Calendario Zen</span>
+        </div>
+        
+        <div class="cal-controls">
+            <button class="icon-btn" id="btn-prev-month"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="month-title" id="month-title">Agosto 2026</div>
+            <button class="icon-btn" id="btn-next-month"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+        </div>
+
+        <div class="keep-header-right">
+            <span class="selected-count" id="selected-count"></span>
+            <button class="btn btn-primary" id="btn-today">Hoy</button>
+            <button class="btn btn-primary hidden" id="btn-copy-selected" title="Copiar tareas seleccionadas"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copiar</button>
+            <button class="btn btn-primary hidden" id="btn-open-planner" title="Abrir planificador multi-día"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> Planificador</button>
+            <div style="position:relative">
+                <button class="btn-ghost" id="btn-menu" title="Más opciones"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg></button>
+                <div class="cal-dropdown" id="cal-dropdown">
+                    <button class="cal-dropdown-item" id="btn-dd-copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg> Copiar selección</button>
+                    <button class="cal-dropdown-item" id="btn-dd-paste"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg> Pegar bloques</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Calendar Layout -->
+    <div class="cal-layout">
+        <div class="cal-container">
+            <div class="weekdays">
+                <div class="weekday">Dom</div>
+                <div class="weekday">Lun</div>
+                <div class="weekday">Mar</div>
+                <div class="weekday">Mié</div>
+                <div class="weekday">Jue</div>
+                <div class="weekday">Vie</div>
+                <div class="weekday">Sáb</div>
+            </div>
+            <div class="month-grid" id="calendar-grid">
+                <!-- Dynamically generated days -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal-overlay hidden" id="task-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title">Añadir Tarea</h3>
+                <button class="icon-btn" id="btn-close-modal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="task-id">
+                <input type="hidden" id="task-date">
+                
+                <div class="form-group">
+                    <label>Título de la tarea</label>
+                    <input type="text" id="task-text" class="form-control" placeholder="Ej. Terminar reporte mensual..." autofocus>
+                </div>
+                
+                <div class="form-group">
+                    <label>Hora (Opcional)</label>
+                    <input type="time" id="task-time" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción detallada</label>
+                    <textarea id="task-desc" class="form-control" rows="3" placeholder="Añade detalles, links o notas adicionales..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Prioridad</label>
+                    <select id="task-priority" class="form-control">
+                        <option value="none">Normal (Sin prioridad)</option>
+                        <option value="low">Baja Prioridad</option>
+                        <option value="medium">Media Prioridad</option>
+                        <option value="high">Alta Prioridad</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Color</label>
+                    <div class="color-picker" id="color-picker">
+                        <div class="color-swatch active" data-color="#0366d6" style="background:var(--palette-blue);"></div>
+                        <div class="color-swatch" data-color="#28a745" style="background:var(--palette-green);"></div>
+                        <div class="color-swatch" data-color="#f66a0a" style="background:var(--palette-orange);"></div>
+                        <div class="color-swatch" data-color="#d73a49" style="background:var(--palette-red);"></div>
+                        <div class="color-swatch" data-color="#6f42c1" style="background:var(--palette-purple);"></div>
+                        <div class="color-swatch" data-color="#24292e" style="background:var(--palette-neutral);"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger hidden" id="btn-delete-task"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg> Eliminar</button>
+                <button class="btn btn-secondary" id="btn-cancel-modal">Cancelar</button>
+                <button class="btn btn-primary" id="btn-save-task">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="calendar.js"></script>
+</body>
+</html>

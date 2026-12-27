@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#F9F8F6">
+    <title>AntiProcrastinación - Enfoque y Autodisciplina para Android, iOS y Chrome</title>
+    <meta name="description" content="Recupera el control de tu tiempo con AntiProcrastinación. Bloqueo impenetrable, retos de escritura consciente de 150 palabras, treguas matemáticas y sincronización entre teléfono y PC.">
+    <link rel="icon" type="image/jpeg" href="images/app_logo.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=20260823d">
+</head>
+<body>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+            <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></symbol>
+            <symbol id="i-feather" viewBox="0 0 24 24"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5Z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></symbol>
+            <symbol id="i-calculator" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M12 10h.01M16 10h.01M8 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></symbol>
+            <symbol id="i-cloud-up" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></symbol>
+            <symbol id="i-chrome" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M21.17 8H12"/><path d="M3.95 6.06 8.54 14"/><path d="M10.88 21.94 15.46 14"/></symbol>
+            <symbol id="i-android" viewBox="0 0 24 24"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.02 11.02 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C2.87 10.99 1.12 13.73 1 17h22c-.12-3.27-1.87-6.01-4.4-7.52zM7 15.25c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25zm10 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25z"/></symbol>
+            <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.2 13.1c0-2 .9-3.2 2-4-1-1.3-2.4-1.7-3.5-1.7-.9-.1-1.8.5-2.7.5s-1.9-.6-3-.5c-1.4.1-2.9.8-3.7 2.3-1.6 2.9-.4 7.1 1.2 9.4.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.7-.7 3.1-.7s1.8.7 3.1.7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.4-.9-2.5-3.5Z"/><path d="M13.9 5.7c.7-.8 1.1-1.9 1-3-1 .1-2.1.7-2.7 1.5-.6.7-1.2 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3Z"/></symbol>
+            <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></symbol>
+            <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+            <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></symbol>
+            <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+            <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 3v12"/></symbol>
+            <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 18h.01"/></symbol>
+            <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+            <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+            <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3.5" y="11" width="17" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+            <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+            <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></symbol>
+            <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5Z"/></symbol>
+            <symbol id="i-camera" viewBox="0 0 24 24"><path d="M8 6 9.2 4h5.6L16 6"/><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/></symbol>
+            <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 3 3.6 5v16L9 19l6 2 5.4-2V3L15 5 9 3Z"/><path d="M9 3v16M15 5v16"/></symbol>
+            <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+            <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><path d="M17.5 6.5h.01"/></symbol>
+            <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.3 4 5.4 4 9s-1.5 6.7-4 9c-2.5-2.3-4-5.4-4-9s1.5-6.7 4-9Z"/></symbol>
+            <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></symbol>
+            <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></symbol>
+            <symbol id="i-quote" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></symbol>
+            <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+            <symbol id="i-list-check" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 5.5 1 1 2-2"/><path d="m3 11.5 1 1 2-2"/><path d="m3 17.5 1 1 2-2"/></symbol>
+            <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/></symbol>
+            <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8V4Z"/></symbol>
+            <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+            <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+            <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14h9"/></symbol>
+            <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+            <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></symbol>
+            <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+            <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 6 6c0 1.9-.9 3.6-2.3 4.7L16 15H8l.3-1.3A6 6 0 0 1 12 3Z"/><path d="M12 15v6"/></symbol>
+            <symbol id="i-leaf-cycle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/><path d="M15.5 8.5c.5 3.6-1.9 6.3-5.5 6.6-.3-3.6 2-6.3 5.5-6.6Z"/><path d="M10 15c-.6 1.6-1.8 2.8-3.5 3.5"/></symbol>
+            <symbol id="i-moon-stars" viewBox="0 0 24 24"><path d="M17.5 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 7 9.5Z"/><path d="M17 3v4M15 5h4"/><path d="M20.5 9.5v2M19.5 10.5h2"/></symbol>
+            <symbol id="i-lock-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><rect x="9.5" y="10.5" width="5" height="4.5" rx="1"/><path d="M10.5 10.5V9a1.5 1.5 0 0 1 3 0v1.5"/></symbol>
+            <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></symbol>
+            <symbol id="i-brief" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M8.5 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2"/><path d="M2.5 12.5h19"/></symbol>
+        </defs>
+    </svg>
+
+    <!-- Intro Gota Zen -->
+    <div class="zen-intro is-waiting" id="zen-intro" role="presentation">
+        <div class="intro-sheen"></div>
+        <div class="intro-stage">
+            <div class="intro-glow"></div>
+            <span class="intro-hint"><svg class="icon"><use href="#i-play"/></svg>Toca para comenzar</span>
+
+            <!-- plano de agua en perspectiva 3D -->
+            <div class="intro-water" aria-hidden="true">
+                <div class="intro-ripples"><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <!-- corona de impacto y salpicaduras (espacio de pantalla) -->
+            <div class="intro-crown" aria-hidden="true"></div>
+            <div class="intro-spray" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+            <!-- gota cayendo por el aire -->
+            <div class="intro-drop-wrap"><div class="intro-drop-fall"><div class="intro-drop"></div></div></div>
+
+            <!-- mundo bajo el agua: la gota se hunde -->
+            <div class="intro-underwater" aria-hidden="true">
+                <div class="intro-drop-sink"><div class="sink-core"></div></div>
+                <!-- sedimento agitado por el impacto, como en un laguito -->
+                <div class="under-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <span class="under-mote"></span><span class="under-mote"></span><span class="under-mote"></span><span class="under-mote"></span><span class="under-mote"></span>
+            </div>
+
+            <span class="intro-wordmark">antiprocrastinaci&oacute;n</span>
+        </div>
+
+        <button class="intro-skip" id="btn-skip-intro" type="button">Saltar intro</button>
+    </div>
+
+    <!-- Navegación -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="#inicio" class="logo">
+                <img src="images/app_logo.jpg" alt="Logo AntiProcrastinación" class="logo-img">
+                <span>AntiProcrastinación</span>
+            </a>
+            <nav class="nav-links">
+                <a href="#caracteristicas">Características</a>
+                <a href="#demostracion">Reto</a>
+                <a href="#ecosistema">Ecosistema</a>
+                <button class="theme-toggle-btn" id="theme-toggle-btn" type="button" aria-label="Cambiar tema claro u oscuro">
+                    <svg class="icon" id="theme-icon"><use href="#i-moon"/></svg>
+                </button>
+                <a href="#descargar" class="btn-nav">Descargar</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="hero" id="inicio">
+            <div class="container hero-container">
+                <div class="hero-text">
+                    <h1 class="reveal-hero">Recupera el Control de Tu Tiempo y domina tu <span class="hand-underline">enfoque<svg viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 8 C 25 3, 55 3, 78 6 S 110 9, 117 5"/></svg></span></h1>
+                    <p class="hero-subtitle reveal-hero">Una aplicación diseñada para la autodisciplina real. Retos de escritura consciente de 150–200 palabras, desafíos matemáticos de tregua y protección continua para Android, iPhone y Chrome.</p>
+                    <div class="hero-ctas reveal-hero">
+                        <a href="downloads/extension_chrome.zip" class="btn btn-outline" download="extension_chrome.zip">
+                            <svg class="icon brand-icon"><use href="#i-chrome"/></svg>
+                            <span><span class="btn-small">Descargar para PC</span><span class="btn-large">Extensión Chrome (.ZIP)</span></span>
+                        </a>
+                        <a href="downloads/AntiProcrastinacion.apk" class="btn btn-primary" download="AntiProcrastinacion.apk">
+                            <svg class="icon brand-icon"><use href="#i-android"/></svg>
+                            <span><span class="btn-small">Descargar para</span><span class="btn-large">Android (APK)</span></span>
+                        </a>
+                        <button class="btn btn-outline" id="btn-open-ios-modal" type="button">
+                            <svg class="icon brand-icon"><use href="#i-apple"/></svg>
+                            <span><span class="btn-small">Descargar para</span><span class="btn-large">iPhone (.IPA)</span></span>
+                        </button>
+                    </div>
+                    <div class="platform-support reveal-hero">
+                        <span class="check-item"><svg class="icon"><use href="#i-check-circle"/></svg> TECNO, Samsung, Xiaomi, Motorola</span>
+                        <span class="check-item"><svg class="icon"><use href="#i-check-circle"/></svg> Compatible con iOS 15.0+</span>
+                    </div>
+                </div>
+
+                <!-- Demo interactiva de la app real -->
+                <div class="hero-phone-frame reveal-hero">
+                    <div class="phone-mockup">
+                        <div class="phone-notch"></div>
+                        <div class="phone-screen" id="zh-screen">
+
+                            <!-- VISTA: PANEL DE MODOS (fiel a la app real, con fondo incluido) -->
+                            <div class="zh-view zh-home" id="zh-launcher">
+                                <div class="zh-statusbar">
+                                    <span>12:44</span>
+                                    <span class="zh-status-icons"><span class="sig"></span><span class="batt"></span></span>
+                                </div>
+                                <h2 class="zh-date">Sábado 22 de agosto</h2>
+
+                                <div class="zh-card zh-toggle-card" id="zh-gray-row">
+                                    <div class="zh-mode-head">
+                                        <span class="zh-ico-box olive"><svg class="icon"><use href="#i-contrast"/></svg></span>
+                                        <span class="zh-mode-txt">
+                                            <strong>Escala de grises</strong>
+                                            <small>Solo la interfaz de la app</small>
+                                        </span>
+                                    </div>
+                                    <span class="zh-switch"></span>
+                                </div>
+
+                                <div class="zh-card zh-focus-card">
+                                    <div class="zh-mode-head">
+                                        <span class="zh-ico-box olive"><svg class="icon"><use href="#i-lock-shield"/></svg></span>
+                                        <span class="zh-mode-txt">
+                                            <strong>Modo Enfoque</strong>
+                                            <small>Tiempo de concentración sin distracciones</small>
+                                        </span>
+                                    </div>
+                                    <div class="zh-dur-row">
+                                        <div class="zh-dur-box"><small>HORAS</small><span>00</span></div>
+                                        <span class="zh-colon">:</span>
+                                        <button class="zh-dur-box is-tappable" id="zh-min-box" type="button" aria-label="Ajustar minutos"><small>MINUTOS</small><span id="zh-min-val">25</span></button>
+                                    </div>
+                                    <button class="zh-btn-start" id="zh-btn-iniciar" type="button">Iniciar ▶ 25 min</button>
+                                </div>
+
+                                <div class="zh-card">
+                                    <div class="zh-mode-head">
+                                        <span class="zh-ico-box olive"><svg class="icon"><use href="#i-tree"/></svg></span>
+                                        <span class="zh-mode-txt">
+                                            <strong>Modo Paseo</strong>
+                                            <small>RRSS 15 min · WhatsApp 20 min · música bloqueada</small>
+                                        </span>
+                                    </div>
+                                    <p class="zh-note">Sin temporizador. Al pasear, solo las apps con límite se bloquearán al alcanzarlo.</p>
+                                </div>
+
+                                <div class="zh-card">
+                                    <div class="zh-mode-head">
+                                        <span class="zh-ico-box coral"><svg class="icon"><use href="#i-eye-off"/></svg></span>
+                                        <span class="zh-mode-txt">
+                                            <strong>Modo Sin Redes</strong>
+                                            <small>Sin RRSS 30 min · tregua 5 min</small>
+                                        </span>
+                                    </div>
+                                    <p class="zh-note">No se puede desactivar una vez iniciado. Toca para configurar la duración.</p>
+                                    <span class="zh-link">Configurar en Modos</span>
+                                </div>
+
+                                <div class="zh-card">
+                                    <div class="zh-mode-head">
+                                        <span class="zh-ico-box olive"><svg class="icon"><use href="#i-brief"/></svg></span>
+                                        <span class="zh-mode-txt">
+                                            <strong>Modo Escuela/Trabajo</strong>
+                                            <small>Sin horario configurado</small>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- fondo del panel: tip, notas y favoritos -->
+                                <div class="zh-scroll-body">
+                                    <div class="zh-tip" id="zh-tip">&#128161; Prefiere una idea anotada antes de que se escape a la dopamina f&aacute;cil, aunque sea un poco inc&oacute;modo.</div>
+
+                                    <div class="zh-section-title" id="zh-notas-title">NOTAS</div>
+                                    <div class="zh-card zh-notes-card">
+                                        <p>Idea: retomar el curso de ingl&eacute;s<br>Enviar el informe antes del jueves<br>Llamar al banco antes del mediod&iacute;a</p>
+                                    </div>
+
+                                    <div class="zh-section-title" id="zh-favoritos-title">FAVORITOS</div>
+                                    <div class="zh-fav-row">
+                                        <span class="zh-fav">WhatsApp</span>
+                                        <span class="zh-fav">Facebook</span>
+                                        <span class="zh-fav">Instagram</span>
+                                        <span class="zh-fav">YouTube</span>
+                                        <span class="zh-fav">C&aacute;mara</span>
+                                    </div>
+                                </div>
+
+                                <div class="zh-gesture-zone"><span class="zh-fab-peek"></span><span class="zh-pill"></span></div>
+                            </div>
+
+                            <!-- VISTA: BLOQUEADO (fiel al lock real) -->
+                            <div class="zh-view zh-lock is-off" id="zh-lock">
+                                <p class="zh-lock-kicker">MODO ENFOQUE</p>
+                                <p class="zh-lock-quote" id="zh-lock-quote">&#127756; Apuesta por tu palabra contigo mismo hoy y tu yo del futuro te lo agradecer&aacute;.</p>
+                                <div class="zh-lock-circle"><span id="zh-timer">25:00</span></div>
+                                <p class="zh-lock-msg">Mant&eacute;n tu mente centrada en tu actividad actual.</p>
+                                <div class="zh-lock-notes" id="zh-lock-notes">Mis Notas (Anotar idea o pendiente)</div>
+                                <span class="zh-tregua-pill" id="zh-tregua-pill"><svg class="icon"><use href="#i-clock"/></svg> Tregua activa · 5 min</span>
+                                <div class="zh-lock-actions">
+                                    <button class="zh-btn-outline" id="zh-btn-finalizar" type="button">Ya termin&eacute; mi actividad</button>
+                                    <button class="zh-btn-coral" id="zh-btn-tregua" type="button">Tregua temporal (5 min)</button>
+                                    <button class="zh-btn-success hidden" id="zh-btn-desbloquear" type="button">Desbloquear Dispositivo</button>
+                                </div>
+                                <div class="zh-emerg">
+                                    <small>ACCESO DE EMERGENCIA</small>
+                                    <div class="zh-emerg-row"><span>Tel&eacute;fono</span><span>Mensajes</span></div>
+                                </div>
+                            </div>
+
+                            <!-- VISTA: TIEMPO COMPLETADO -->
+                            <div class="zh-view zh-done is-off" id="zh-done">
+                                <h3>&iexcl;TIEMPO COMPLETADO!</h3>
+                                <p class="zh-lock-quote">&ldquo;Hoy, entre el trabajo hecho con calma y cinco minutos que se vuelven cincuenta, elige el trabajo hecho con calma.&rdquo;</p>
+                                <p class="zh-done-sub">&#127881; &iexcl;Felicidades! Has completado tu tiempo</p>
+                                <button class="zh-btn-start" id="zh-btn-finalizar-sesion" type="button">&#128274; Finalizar y Volver a Inicio</button>
+                            </div>
+
+                            <!-- VISTA: PESTAÑA NOTAS (fiel a la app real) -->
+                            <div class="zh-view zh-notas-view is-off" id="zh-notas">
+                                <div class="zh-statusbar">
+                                    <span>12:44</span>
+                                    <span class="zh-status-icons"><span class="sig"></span><span class="batt"></span></span>
+                                </div>
+                                <div class="zn-head">
+                                    <span class="zn-back" id="zh-notas-back">&lsaquo; Volver</span>
+                                    <strong>Notas</strong>
+                                    <span class="zn-badge">17 notas</span>
+                                </div>
+                                <div class="zn-search">Buscar notas...</div>
+                                <div class="zn-chips"><span class="on">General</span><span>Tarea</span><span>Idea</span><span>Reflexi&oacute;n</span></div>
+                                <div class="zn-composer">
+                                    <div class="zn-line">T&iacute;tulo</div>
+                                    <div class="zn-line dim">A&ntilde;ade una nota...</div>
+                                    <div class="zn-foot"><span class="zn-save">Guardar</span></div>
+                                </div>
+                                <div class="zn-card">
+                                    <small>21 ago, 12:35 p.m.</small>
+                                    <p>Idea: retomar el curso de ingl&eacute;s</p>
+                                    <span class="zn-actions">Editar &middot; Eliminar</span>
+                                </div>
+                                <div class="zn-card">
+                                    <small>21 ago, 06:34 a.m.</small>
+                                    <p>Enviar el informe antes del jueves</p>
+                                    <span class="zn-actions">Editar &middot; Eliminar</span>
+                                </div>
+                                <div class="zn-card">
+                                    <small>18 ago, 10:01 p.m.</small>
+                                    <p>Llamar al banco antes del mediod&iacute;a</p>
+                                    <span class="zn-actions">Editar &middot; Eliminar</span>
+                                </div>
+                            </div>
+
+                            <!-- MODAL: TREGUA (dos pasos, como la app real) -->
+                            <div class="zh-modal" id="zh-modal-tregua">
+                                <div class="zh-modal-card">
+                                    <h4>Desaf&iacute;o de Tregua (5 Minutos)</h4>
+                                    <div id="zh-challenge-choice">
+                                        <p class="zh-sub">Elige el tipo de desaf&iacute;o para obtener 5 minutos de acceso:</p>
+                                        <button class="zh-challenge-opt" id="zh-opt-math" type="button">Problema Matem&aacute;tico Complejo</button>
+                                        <button class="zh-challenge-opt" id="zh-opt-frase" type="button">Frase de Enfoque</button>
+                                        <button class="zh-challenge-cancel" id="zh-opt-cancel" type="button">Cancelar</button>
+                                    </div>
+                                    <div id="zh-challenge-math" class="hidden">
+                                        <p class="zh-sub">Resuelve la siguiente operaci&oacute;n matem&aacute;tica:</p>
+                                        <p class="zh-math" id="zh-math">47 &times; 23</p>
+                                    </div>
+                                    <div id="zh-challenge-frase" class="hidden">
+                                        <p class="zh-sub">Copia la frase de enfoque:</p>
+                                        <p class="zn-frase" id="zh-frase-text">&ldquo;Hoy, entre el trabajo hecho con calma y cinco minutos que se vuelven cincuenta, elige el trabajo hecho con calma.&rdquo;</p>
+                                    </div>
+                                    <p class="zh-solving" id="zh-solving">Resolviendo</p>
+                                    <div class="zh-check-ok" id="zh-check-ok"><svg class="icon"><use href="#i-check"/></svg></div>
+                                </div>
+                            </div>
+
+                            <!-- CURSOR FALSO -->
+                            <div class="zh-cursor" id="zh-cursor"></div>
+                        </div>
+                    </div>
+                    <!-- caption publicitario flotante -->
+                    <div class="demo-pop" id="demo-pop"></div>
+                    <div class="demo-caption">
+                        <span class="live-dot"></span>
+                        <span id="demo-state">Demo de la app en vivo — pausa al pasar el cursor</span>
+                        <button class="demo-replay" id="btn-demo-replay" type="button"><svg class="icon"><use href="#i-refresh"/></svg> Repetir</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Banner Zen -->
+        <section class="promo-showcase">
+            <div class="container">
+                <div class="promo-container reveal-on-scroll">
+                    <img src="images/promo_zen.jpg" alt="Pantalla de bloqueo Zen de AntiProcrastinación con hojas salvia" class="promo-img">
+                    <div class="promo-body">
+                        <span class="kicker">Diseño anti-distracción</span>
+                        <h2>Simplicidad orgánica. Enfoque impenetrable.</h2>
+                        <p>Diseñado con tonos crema relajantes, verde oliva orgánico y una interfaz concebida para despejar la mente y eliminar las distracciones.</p>
+                        <ul class="promo-list">
+                            <li><svg class="icon"><use href="#i-check"/></svg> Colores desaturados que no crean dopamina</li>
+                            <li><svg class="icon"><use href="#i-check"/></svg> Tipografía ligera con cifras tabulares</li>
+                            <li><svg class="icon"><use href="#i-check"/></svg> Botones de emergencia siempre accesibles</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Características -->
+        <section class="features" id="caracteristicas">
+            <div class="container">
+                <div class="section-header reveal-on-scroll">
+                    <span class="kicker">Características</span>
+                    <h2>Diseñado para quienes buscan resultados reales</h2>
+                    <p>Descubre las funciones que hacen de AntiProcrastinación una herramienta impenetrable.</p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card reveal-on-scroll">
+                        <div class="card-icon icon-olive"><svg class="icon"><use href="#i-zap"/></svg></div>
+                        <h3>Monitoreo continuo e impenetrable</h3>
+                        <p>Verificación hiper-responsiva sin retardos ni animaciones de ventana. Si intentas salir a la pantalla de inicio, la app reaparece de inmediato.</p>
+                    </div>
+                    <div class="feature-card reveal-on-scroll">
+                        <div class="card-icon icon-sage"><svg class="icon"><use href="#i-feather"/></svg></div>
+                        <h3>Reto de escritura de 150–200 palabras</h3>
+                        <p>Para desbloquear antes de tiempo debes escribir un texto largo y reflexivo con signos de puntuación exactos. La pereza te hará elegir terminar tu tarea.</p>
+                    </div>
+                    <div class="feature-card reveal-on-scroll">
+                        <div class="card-icon icon-coral"><svg class="icon"><use href="#i-calculator"/></svg></div>
+                        <h3>Treguas de 5 minutos controladas</h3>
+                        <p>¿Necesitas revisar algo urgente? Resuelve un desafío matemático o una frase de enfoque para obtener 5 minutos exactos de acceso temporal.</p>
+                    </div>
+                    <div class="feature-card reveal-on-scroll">
+                        <div class="card-icon icon-carbon"><svg class="icon"><use href="#i-phone"/></svg></div>
+                        <h3>Emergencias siempre activas</h3>
+                        <p>Llamadas de voz y mensajes de texto permanecen accesibles en todo momento para que nunca quedes incomunicado en una urgencia real.</p>
+                    </div>
+                    <div class="feature-card reveal-on-scroll">
+                        <div class="card-icon icon-petrol"><svg class="icon"><use href="#i-cloud-up"/></svg></div>
+                        <h3>Sincronización con código único (PIN)</h3>
+                        <p>Vincula tu teléfono y tu PC con Firebase Realtime Database. Genera tu código único de dispositivo (ej. ZEN-8492) o usa tu correo para sincronizar el bloqueo.</p>
+                    </div>
+                    <div class="feature-card reveal-on-scroll">
+                        <div class="card-icon icon-green"><svg class="icon"><use href="#i-globe"/></svg></div>
+                        <h3>Extensión Chrome anti-Reels &amp; +18</h3>
+                        <p>Filtra Reels de Instagram, videos directos, accesos por subrutas y sitios de adultos con el interruptor de Control Parental (+18).</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ecosistema sincronizado -->
+        <section class="ecosystem dot-grid" id="ecosistema">
+            <div class="container">
+                <div class="section-header reveal-on-scroll">
+                    <span class="kicker">Un solo ecosistema</span>
+                    <h2>Tu teléfono y tu PC, en la misma página</h2>
+                    <p>El bloqueo se sincroniza en tiempo real entre la app móvil y la extensión de Chrome mediante tu PIN único.</p>
+                </div>
+                <div class="ecosystem-layout reveal-on-scroll">
+                    <div class="eco-device">
+                        <div class="eco-device-head">
+                            <svg class="icon"><use href="#i-monitor"/></svg>
+                            <strong>Extensión · PC</strong>
+                            <span class="eco-tag">Chrome</span>
+                        </div>
+                        <div class="eco-popup-timer">
+                            <strong>12:34</strong>
+                            <span>Enfoque activo</span>
+                        </div>
+                        <div class="eco-tags">
+                            <span>facebook <b>×</b></span>
+                            <span>youtube <b>×</b></span>
+                            <span>tiktok <b>×</b></span>
+                            <span>instagram <b>×</b></span>
+                        </div>
+                    </div>
+                    <div class="eco-link" aria-hidden="true">
+                        <span class="eco-pin">ZEN-8492</span>
+                        <div class="eco-line"></div>
+                        <span class="eco-sync-icon"><svg class="icon"><use href="#i-refresh"/></svg></span>
+                    </div>
+                    <div class="eco-device">
+                        <div class="eco-device-head">
+                            <svg class="icon"><use href="#i-smartphone"/></svg>
+                            <strong>App móvil</strong>
+                            <span class="eco-tag">Android · iOS</span>
+                        </div>
+                        <div class="eco-phone-timer">
+                            <div class="eco-circle">12:34</div>
+                            <div class="eco-phone-meta">
+                                <strong>Mismo temporizador</strong>
+                                <span>Bloqueo espejo en ambos dispositivos</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="eco-status reveal-on-scroll"><span class="ok-dot"></span><span id="eco-status">Sincronizado hace 2 s</span></p>
+            </div>
+        </section>
+
+        <!-- Sandbox del reto -->
+        <section class="simulator-section" id="demostracion">
+            <div class="container">
+                <div class="section-header reveal-on-scroll">
+                    <span class="kicker">Pruébalo ahora</span>
+                    <h2>El reto de escritura de 150 palabras</h2>
+                    <p>Experimenta cómo funciona el sistema de verificación de finalización anticipada en tiempo real. Pegado desactivado por seguridad.</p>
+                </div>
+                <div class="challenge-sandbox reveal-on-scroll">
+                    <div class="phrase-box">
+                        <span class="badge-phrase">Texto de desafío requerido</span>
+                        <p id="sample-phrase">Al tomar la firme decisión de dar por concluida mi actividad antes de tiempo, reconozco plenamente que la verdadera autodisciplina no consiste en buscar atajos hacia la comodidad, sino en honrar cada promesa que me hago a mí mismo. Reconozco que mi mente intentará justificar la pausa y buscará refugio en la gratificación inmediata de una pantalla, pero mi compromiso con el éxito real y con mi propio crecimiento personal se encuentra por encima de cualquier impulso efímero.</p>
+                    </div>
+                    <div class="typing-area">
+                        <textarea id="typing-input" placeholder="Comienza a escribir el texto aquí exactamente..." spellcheck="false" aria-label="Área para escribir el texto del desafío"></textarea>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill" id="typing-progress"></div>
+                        </div>
+                        <div class="typing-stats">
+                            <span class="match-status" id="match-status"><svg class="icon"><use href="#i-keyboard"/></svg> Esperando escritura...</span>
+                            <span id="word-count">0 / 72 palabras</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Descargas -->
+        <section class="download-cta" id="descargar">
+            <div class="container">
+                <div class="cta-card reveal-on-scroll">
+                    <h2>Empieza a proteger tu tiempo hoy mismo</h2>
+                    <p>Descarga la app oficial para tu teléfono o tu navegador de forma 100% gratuita.</p>
+                    <div class="cta-buttons">
+                        <a href="downloads/extension_chrome.zip" class="btn btn-outline" download="extension_chrome.zip">
+                            <svg class="icon brand-icon"><use href="#i-chrome"/></svg> Extensión de Chrome (.ZIP)
+                        </a>
+                        <a href="downloads/AntiProcrastinacion.apk" class="btn btn-primary" download="AntiProcrastinacion.apk">
+                            <svg class="icon brand-icon"><use href="#i-android"/></svg> Android (APK)
+                        </a>
+                        <button class="btn btn-outline" id="btn-open-ios-modal-2" type="button">
+                            <svg class="icon brand-icon"><use href="#i-apple"/></svg> iPhone (.IPA)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-brand">
+            <img src="images/app_logo.jpg" alt=""> AntiProcrastinación
+        </div>
+        <p>© 2026 AntiProcrastinación. Todos los derechos reservados. Diseñado para la máxima autodisciplina.</p>
+    </footer>
+
+    <!-- Modal guía iOS -->
+    <div class="modal-overlay" id="ios-guide-modal" role="dialog" aria-modal="true" aria-labelledby="ios-title">
+        <div class="modal-card">
+            <div class="ios-modal-header">
+                <span class="apple-badge"><svg class="icon" style="width:22px;height:22px"><use href="#i-apple"/></svg></span>
+                <div>
+                    <h4 id="ios-title">Instalación en iPhone (iOS)</h4>
+                    <span class="sub-badge">Guía rápida</span>
+                </div>
+            </div>
+            <p class="ios-modal-intro">En iOS los archivos <code>.IPA</code> requieren instalación guiada. Tienes 2 opciones sencillas:</p>
+            <div class="ios-method-box">
+                <div class="method-title"><span class="method-num">1</span> Sin computadora (directo desde Safari)</div>
+                <p>Entra desde Safari en tu iPhone a <a href="https://usescarlet.com" target="_blank" rel="noopener">usescarlet.com</a>, instala Scarlet y abre el archivo <code>.IPA</code> descargado desde la app.</p>
+            </div>
+            <div class="ios-method-box">
+                <div class="method-title"><span class="method-num">2</span> Desde tu PC con Sideloadly</div>
+                <p>Descarga <a href="https://sideloadly.io" target="_blank" rel="noopener">Sideloadly.io</a>, conecta tu iPhone por USB, arrastra el archivo <code>.IPA</code> e ingresa tu Apple ID.</p>
+            </div>
+            <div class="ios-modal-download-area">
+                <a href="downloads/AntiProcrastinacion.ipa" class="btn btn-primary btn-full-width" download="AntiProcrastinacion.ipa">
+                    <svg class="icon"><use href="#i-download"/></svg> Descargar AntiProcrastinacion.ipa
+                </a>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" id="btn-close-ios-modal" type="button">Cerrar ventana</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
+    <script src="app.js?v=20260823d"></script>
+</body>
+</html>

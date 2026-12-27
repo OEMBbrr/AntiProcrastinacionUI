@@ -1,0 +1,9 @@
+1 Vamos a hacer que las lineas tengan un funcionamiento. Vamos a agregar lineas simplemente visuales, pero cada una de las que hay actualmente van a tener un sentido para hacer un flujo de trabajo de nuestras tareas una a una, es decir si empezamos con las tareas del primer cuadro no vamos a poder avanzar al segundo hasta completar todo o completarlo parcialmente.
+
+2 Vamos a hacer la sincronización entre el planificador y los modos de enfoque para que los modos de enfoque funcionen junto con el planificador y para ver que cuando se completen horas y tareas del modo enfoque con plan de acción se vayan marcando las tareas en el planificador. 
+
+3 Sincronización entre notas y planificador. Vamos a hacer algo parecido que lo que hace iphone en sus telefonos. que cuando detecta mensajes, correos o notas con fechas uno los pueda crear recuadros en el planificador con el nombre o la nota que uno tiene.
+
+4 Vamos a hacer que el modo kanban tenga su orden de como colocar los cajones desde el inicio dependiendo de la gerarquia que tengan los cajones en cuanto a las flechas, ver cual es el primero, el segundo, el tercero y así
+
+5 Dime sugerencias para mejorar la app
