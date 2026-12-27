@@ -436,6 +436,9 @@ ConfigScreen(
                 authCodeRequest?.let { code ->
                     AlertDialog(
                         onDismissRequest = { authCodeRequest = null },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        textContentColor = MaterialTheme.colorScheme.onSurface,
                         title = { Text("Código de verificación") },
                         text = { Text("La extensión de Chrome solicita confirmación para el Bloqueo Cruzado.\n\nIntroduce este código en el PC:") },
                         confirmButton = {
@@ -453,6 +456,9 @@ ConfigScreen(
                 treguaRequest?.let { _ ->
                     AlertDialog(
                         onDismissRequest = { treguaRequest = null },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        textContentColor = MaterialTheme.colorScheme.onSurface,
                         title = { Text("Solicitud de tregua") },
                         text = { Text("El PC solicita 5 minutos de tregua. ¿Aprobar desde este teléfono?") },
                         confirmButton = {

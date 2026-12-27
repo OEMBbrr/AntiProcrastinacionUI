@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -44,6 +45,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import kotlin.random.Random
 
 private data class ServerTrack(val path: String, val title: String, val folder: String, val hasLyrics: Boolean)
 private data class LyricLine(val ms: Long, val text: String)
@@ -51,11 +53,12 @@ private data class LyricLine(val ms: Long, val text: String)
 /**
  * Widget dual de música ("Lienzo Zen"):
  * - Local: controla Lark Player u otro reproductor activo vía MediaSessionManager.
- * - Servidor (OEMB Cloud): reproduce canciones del PC (Solo Wi-Fi por defecto) con letras .lrc sincronizadas.
+ * - Servidor (OEMB Cloud): reproducción aleatoria por defecto, filtro de letras .lrc y Solo Wi-Fi.
  */
 @Composable
 fun MusicWidgetCard() {
     val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE) }
     var mode by remember { mutableStateOf("local") } // local | oemb
 
     // Estado Local (Lark Player / MediaSession)
@@ -63,17 +66,29 @@ fun MusicWidgetCard() {
     var localTitle by remember { mutableStateOf("Sin reproducción activa") }
     var localArtist by remember { mutableStateOf("Abre Lark Player u otra app de música") }
     var localPlaying by remember { mutableStateOf(false) }
+    var localHint by remember { mutableStateOf("") }
     var listenerMissing by remember { mutableStateOf(false) }
 
-    // Estado Servidor (OEMB Cloud + .lrc)
-    var tracks by remember { mutableStateOf<List<ServerTrack>>(emptyList()) }
-    var trackIdx by remember { mutableIntStateOf(0) }
+    // Estado Servidor (OEMB Cloud + aleatorio + .lrc)
+    var allTracks by remember { mutableStateOf<List<ServerTrack>>(emptyList()) }
+    var onlyLyrics by remember { mutableStateOf(false) }
+    var shuffleOn by remember { mutableStateOf(prefs.getBoolean("music_oemb_shuffle", true)) }
+    val activeTracks = remember(allTracks, onlyLyrics) {
+        if (onlyLyrics) allTracks.filter { it.hasLyrics } else allTracks
+    }
+    var trackPath by remember { mutableStateOf("") }
+    var historyPaths by remember { mutableStateOf<List<String>>(emptyList()) }
     var srvStatus by remember { mutableStateOf("") }
     var srvPlaying by remember { mutableStateOf(false) }
     var lyrics by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
     var curLyric by remember { mutableStateOf("") }
     var nextLyric by remember { mutableStateOf("") }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
+    val curTrack = remember(activeTracks, trackPath, allTracks) {
+        activeTracks.firstOrNull { it.path == trackPath }
+            ?: allTracks.firstOrNull { it.path == trackPath }
+            ?: activeTracks.firstOrNull()
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -113,14 +128,13 @@ fun MusicWidgetCard() {
         }
     }
 
-    // Cargar catálogo OEMB Cloud al cambiar a la pestaña OEMB
+    // Cargar catálogo OEMB Cloud al cambiar a la pestaña OEMB (selecciona una aleatoria al iniciar)
     LaunchedEffect(mode) {
-        if (mode != "oemb" || tracks.isNotEmpty()) return@LaunchedEffect
+        if (mode != "oemb" || allTracks.isNotEmpty()) return@LaunchedEffect
         if (!SyncGuard.isNetworkAllowed(context)) {
             srvStatus = "Solo Wi-Fi activo (sin conexión Wi-Fi)"
             return@LaunchedEffect
         }
-        val prefs = context.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE)
         val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "") ?: ""
         val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
         if (cookie.isEmpty()) {
@@ -129,8 +143,29 @@ fun MusicWidgetCard() {
         }
         srvStatus = "Cargando catálogo…"
         val loaded = withContext(Dispatchers.IO) { fetchServerTracks(base, cookie) }
-        tracks = loaded
-        srvStatus = if (loaded.isEmpty()) "No se encontraron canciones o sesión expirada" else "${loaded.size} canciones listas"
+        allTracks = loaded
+        if (loaded.isEmpty()) {
+            srvStatus = "No se encontraron canciones o sesión expirada"
+        } else {
+            val pick = if (shuffleOn) loaded.random(Random) else loaded.first()
+            trackPath = pick.path
+            val lrcCount = loaded.count { it.hasLyrics }
+            srvStatus = "${loaded.size} canciones · $lrcCount con letra"
+        }
+    }
+
+    // Cargar letras .lrc en Dispatchers.IO cuando cambia la canción activa
+    LaunchedEffect(curTrack?.path, curTrack?.hasLyrics) {
+        val t = curTrack
+        lyrics = emptyList()
+        curLyric = ""
+        nextLyric = ""
+        if (t == null || !t.hasLyrics) return@LaunchedEffect
+        if (!SyncGuard.isNetworkAllowed(context)) return@LaunchedEffect
+        val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "") ?: ""
+        val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
+        val parsed = withContext(Dispatchers.IO) { fetchServerLyrics(base, cookie, t.path) }
+        lyrics = parsed
     }
 
     // Actualizar línea de letra sincronizada .lrc cada 300 ms
@@ -150,15 +185,24 @@ fun MusicWidgetCard() {
         }
     }
 
-    fun playServerTrack(idx: Int) {
-        if (tracks.isEmpty()) return
-        val prefs = context.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE)
+    fun pickNextTrack(curPath: String): ServerTrack? {
+        if (activeTracks.isEmpty()) return null
+        if (shuffleOn && activeTracks.size > 1) {
+            val pool = activeTracks.filterNot { it.path == curPath }
+            return if (pool.isNotEmpty()) pool.random(Random) else activeTracks.random(Random)
+        }
+        val i = activeTracks.indexOfFirst { it.path == curPath }
+        return activeTracks[(i + 1) % activeTracks.size]
+    }
+
+    fun playServerTrack(target: ServerTrack, recordHistory: Boolean = true) {
         val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "") ?: ""
         val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
         if (!SyncGuard.isNetworkAllowed(context)) { srvStatus = "Solo Wi-Fi activo"; return }
-        val safeIdx = ((idx % tracks.size) + tracks.size) % tracks.size
-        trackIdx = safeIdx
-        val t = tracks[safeIdx]
+        if (recordHistory && trackPath.isNotEmpty() && trackPath != target.path) {
+            historyPaths = (historyPaths + trackPath).takeLast(30)
+        }
+        trackPath = target.path
         curLyric = ""; nextLyric = ""; lyrics = emptyList()
         try { mediaPlayer?.stop(); mediaPlayer?.release() } catch (_: Exception) {}
         val mp = MediaPlayer().apply {
@@ -170,23 +214,28 @@ fun MusicWidgetCard() {
             )
         }
         mediaPlayer = mp
-        srvStatus = "Cargando ${t.title}…"
+        srvStatus = "Cargando ${target.title}…"
         try {
-            val url = "$base/api/raw?path=${URLEncoder.encode(t.path, "UTF-8")}"
+            val url = "$base/api/raw?path=${URLEncoder.encode(target.path, "UTF-8")}"
             val hdr = if (cookie.isNotEmpty()) mapOf("Cookie" to cookie) else emptyMap()
             mp.setDataSource(context, android.net.Uri.parse(url), hdr)
-            mp.setOnPreparedListener { it.start(); srvPlaying = true; srvStatus = t.folder }
-            mp.setOnCompletionListener { playServerTrack(trackIdx + 1) }
+            mp.setOnPreparedListener {
+                it.start()
+                srvPlaying = true
+                srvStatus = target.folder + if (target.hasLyrics) " · .lrc" else ""
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                srvPlaying = false
+                srvStatus = "No se pudo reproducir"
+                true
+            }
+            mp.setOnCompletionListener {
+                pickNextTrack(target.path)?.let { playServerTrack(it) }
+            }
             mp.prepareAsync()
         } catch (_: Exception) {
             srvStatus = "No se pudo reproducir"
             srvPlaying = false
-        }
-        if (t.hasLyrics) {
-            Thread {
-                val parsed = fetchServerLyrics(base, cookie, t.path)
-                lyrics = parsed
-            }.start()
         }
     }
 
@@ -222,7 +271,7 @@ fun MusicWidgetCard() {
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (act) ZenWhite else Color.Transparent)
-                            .clickable { mode = k }
+                            .clickable { mode = k; localHint = "" }
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -233,7 +282,11 @@ fun MusicWidgetCard() {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(localTitle, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZenCharcoal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (listenerMissing) "Activa Acceso a notificaciones para controlar Lark Player" else localArtist,
+                    when {
+                        listenerMissing -> "Activa Acceso a notificaciones para controlar Lark Player"
+                        localHint.isNotBlank() -> localHint
+                        else -> localArtist
+                    },
                     fontSize = 12.sp,
                     color = ZenSage,
                     maxLines = 1,
@@ -244,22 +297,46 @@ fun MusicWidgetCard() {
                 )
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                MusicCtrlBtn(Icons.Default.Shuffle, "Aleatorio local") {
+                    localHint = "Activa el modo aleatorio dentro de Lark Player"
+                }
+                Spacer(Modifier.width(10.dp))
                 MusicCtrlBtn(Icons.Default.SkipPrevious, "Anterior") { activeCtrl?.transportControls?.skipToPrevious() }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
                 MusicCtrlBtn(if (localPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Reproducir o pausar", primary = true) {
                     val tc = activeCtrl?.transportControls ?: return@MusicCtrlBtn
                     if (localPlaying) tc.pause() else tc.play()
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
                 MusicCtrlBtn(Icons.Default.SkipNext, "Siguiente") { activeCtrl?.transportControls?.skipToNext() }
             }
         } else {
-            val curTrack = tracks.getOrNull(trackIdx)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MusicPill("Aleatorio", shuffleOn, onClick = {
+                        shuffleOn = !shuffleOn
+                        prefs.edit().putBoolean("music_oemb_shuffle", shuffleOn).apply()
+                    })
+                    MusicPill("Letras (.lrc)", onlyLyrics, onClick = {
+                        onlyLyrics = !onlyLyrics
+                        val nextPool = if (onlyLyrics) allTracks.filter { it.hasLyrics } else allTracks
+                        if (nextPool.isNotEmpty() && nextPool.none { it.path == trackPath }) {
+                            val pick = if (shuffleOn) nextPool.random(Random) else nextPool.first()
+                            if (srvPlaying) {
+                                playServerTrack(pick)
+                            } else {
+                                try { mediaPlayer?.stop(); mediaPlayer?.release() } catch (_: Exception) {}
+                                mediaPlayer = null
+                                trackPath = pick.path
+                                srvStatus = "${nextPool.size} canciones" + if (onlyLyrics) " con letra" else " listas"
+                            }
+                        }
+                    })
+                }
                 Text(curTrack?.title ?: "OEMB Cloud", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZenCharcoal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(srvStatus.ifBlank { "Tu biblioteca en casa / Tailscale" }, fontSize = 11.5.sp, color = ZenSage, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (curLyric.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(curLyric, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ZenOlive, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (nextLyric.isNotBlank()) {
                         Text(nextLyric, fontSize = 11.5.sp, color = ZenSage, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -267,32 +344,88 @@ fun MusicWidgetCard() {
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                MusicCtrlBtn(Icons.Default.SkipPrevious, "Anterior") { playServerTrack(trackIdx - 1) }
-                Spacer(Modifier.width(14.dp))
+                MusicCtrlBtn(Icons.Default.Shuffle, "Aleatorio", active = shuffleOn) {
+                    shuffleOn = !shuffleOn
+                    prefs.edit().putBoolean("music_oemb_shuffle", shuffleOn).apply()
+                }
+                Spacer(Modifier.width(10.dp))
+                MusicCtrlBtn(Icons.Default.SkipPrevious, "Anterior") {
+                    val prevPath = historyPaths.lastOrNull()
+                    if (prevPath != null) {
+                        val prevTrack = allTracks.firstOrNull { it.path == prevPath }
+                        historyPaths = historyPaths.dropLast(1)
+                        if (prevTrack != null) { playServerTrack(prevTrack, recordHistory = false); return@MusicCtrlBtn }
+                    }
+                    val idx = activeTracks.indexOfFirst { it.path == trackPath }
+                    if (activeTracks.isNotEmpty()) {
+                        playServerTrack(activeTracks[((idx - 1) + activeTracks.size) % activeTracks.size], recordHistory = false)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
                 MusicCtrlBtn(if (srvPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Reproducir o pausar", primary = true) {
                     val mp = mediaPlayer
-                    if (mp == null) playServerTrack(trackIdx)
-                    else if (srvPlaying) { mp.pause(); srvPlaying = false }
+                    if (mp == null) {
+                        val start = curTrack ?: pickNextTrack("")
+                        if (start != null) playServerTrack(start, recordHistory = false)
+                    } else if (srvPlaying) { mp.pause(); srvPlaying = false }
                     else { mp.start(); srvPlaying = true }
                 }
-                Spacer(Modifier.width(14.dp))
-                MusicCtrlBtn(Icons.Default.SkipNext, "Siguiente") { playServerTrack(trackIdx + 1) }
+                Spacer(Modifier.width(12.dp))
+                MusicCtrlBtn(Icons.Default.SkipNext, "Siguiente") {
+                    pickNextTrack(curTrack?.path.orEmpty())?.let { playServerTrack(it) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MusicCtrlBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, primary: Boolean = false, onClick: () -> Unit) {
+private fun MusicPill(label: String, active: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        fontSize = 10.5.sp,
+        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+        color = if (active) ZenWhite else ZenSage,
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (active) ZenOlive else ZenBgSoft)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 3.dp)
+    )
+}
+
+@Composable
+private fun MusicCtrlBtn(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    desc: String,
+    primary: Boolean = false,
+    active: Boolean = false,
+    onClick: () -> Unit
+) {
     Box(
         modifier = Modifier
             .size(if (primary) 42.dp else 36.dp)
             .clip(CircleShape)
-            .background(if (primary) ZenOlive else ZenBgSoft)
+            .background(
+                when {
+                    primary -> ZenOlive
+                    active -> ZenOlive.copy(alpha = 0.22f)
+                    else -> ZenBgSoft
+                }
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = desc, tint = if (primary) ZenWhite else ZenCharcoal, modifier = Modifier.size(if (primary) 22.dp else 18.dp))
+        Icon(
+            icon,
+            contentDescription = desc,
+            tint = when {
+                primary -> ZenWhite
+                active -> ZenOlive
+                else -> ZenCharcoal
+            },
+            modifier = Modifier.size(if (primary) 22.dp else 18.dp)
+        )
     }
 }
 

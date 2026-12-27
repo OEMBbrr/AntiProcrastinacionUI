@@ -2702,7 +2702,7 @@ class LockManager private constructor(context: Context) {
             val nowMs = System.currentTimeMillis()
             val finalMap = LinkedHashMap<String, ZenNote>()
             remoteList.forEach { finalMap[it.id] = it }
-            loadLocalNotes().forEach { ln -> if (!finalMap.containsKey(ln.id) && nowMs - ln.timestamp < 10_000L) finalMap[ln.id] = ln }
+            loadLocalNotes().forEach { ln -> if (!finalMap.containsKey(ln.id) && ln.deviceSource == "android" && nowMs - ln.timestamp < 10_000L) finalMap[ln.id] = ln }
             val finalList = finalMap.values.sortedByDescending { it.timestamp }
             saveLocalNotes(finalList)
             val list = finalList

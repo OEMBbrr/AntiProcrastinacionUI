@@ -204,6 +204,7 @@ fun LauncherScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(launcherScrollState)
                 .padding(horizontal = 16.dp)
                 .padding(top = 8.dp, bottom = 24.dp),
@@ -565,7 +566,8 @@ private fun FocusModeWidget(
                 text = ":",
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Light,
-                color = LchMuted
+                color = LchMuted,
+                modifier = Modifier.padding(top = 18.dp)
             )
             TimeStepColumn(
                 label = "MINUTOS",
