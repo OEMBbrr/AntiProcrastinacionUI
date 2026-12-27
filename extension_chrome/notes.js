@@ -375,6 +375,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (darkModeSwitch) darkModeSwitch.checked = !!request.settings.darkModeEnabled;
             if (crossLockSwitch) crossLockSwitch.checked = !!request.settings.crossDeviceLockEnabled;
             applyTheme(!!request.settings.darkModeEnabled);
+        } else if (request && request.action === 'syncWhisper' && request.scope === 'notes') {
+            fetchAndRenderNotes();
         }
     });
 

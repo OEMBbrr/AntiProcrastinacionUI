@@ -1,5 +1,12 @@
 package com.antiprocrastinacion.lock.ui.launcher
 
+import com.antiprocrastinacion.lock.OembClient
+import com.antiprocrastinacion.lock.SyncGuard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -526,7 +533,7 @@ private fun CreateNoteBox(
             )
 
             if (imageData.isNotBlank()) {
-                val bmp = remember(imageData) { base64ToBitmap(imageData, 800) }
+                val bmp = rememberNoteBitmap(imageData, 800)
                 if (bmp != null) {
                     Box {
                         Image(
@@ -730,7 +737,7 @@ private fun EditNoteBox(
 
             if (imageData.isNotBlank()) {
                 Box(modifier = Modifier.fillMaxWidth().height(80.dp)) {
-                    val bmp = remember(imageData) { base64ToBitmap(imageData) }
+                    val bmp = rememberNoteBitmap(imageData)
                     if (bmp != null) {
                         Image(
                             bitmap = bmp.asImageBitmap(),
@@ -847,7 +854,7 @@ private fun NoteCard(
     val cat = remember(note.category) {
         NOTE_CATEGORIES.firstOrNull { it.key == note.category } ?: NOTE_CATEGORIES.first()
     }
-    val bmp = remember(note.image) { base64ToBitmap(note.image) }
+    val bmp = rememberNoteBitmap(note.image)
 
     Card(
         modifier = Modifier
@@ -1031,7 +1038,7 @@ private fun NoteDetailOverlay(
     val cat = remember(note.category) {
         NOTE_CATEGORIES.firstOrNull { it.key == note.category } ?: NOTE_CATEGORIES.first()
     }
-    val bmp = remember(note.image) { base64ToBitmap(note.image) }
+    val bmp = rememberNoteBitmap(note.image)
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -1195,6 +1202,58 @@ private fun uriToJpegBase64(context: Context, uri: Uri, maxWidth: Int = 800, qua
         "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
     } catch (e: Exception) {
         ""
+    }
+}
+
+private val noteUrlBitmapCache = ConcurrentHashMap<String, Bitmap>()
+
+@Composable
+private fun rememberNoteBitmap(src: String, reqW: Int = 600): Bitmap? {
+    val context = LocalContext.current
+    val syncBmp = remember(src, reqW) {
+        when {
+            src.isBlank() -> null
+            src.startsWith("data:image", ignoreCase = true) -> base64ToBitmap(src, reqW)
+            src.startsWith("http://") || src.startsWith("https://") -> noteUrlBitmapCache["$src|$reqW"]
+            else -> base64ToBitmap(src, reqW)
+        }
+    }
+    var asyncBmp by remember(src, reqW) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(src, reqW) {
+        if (syncBmp != null || !(src.startsWith("http://") || src.startsWith("https://"))) return@LaunchedEffect
+        if (!SyncGuard.isNetworkAllowed(context)) return@LaunchedEffect
+        val loaded = withContext(Dispatchers.IO) {
+            fetchUrlBitmap(src, OembClient.savedCookie(context), reqW)
+        }
+        if (loaded != null) {
+            if (noteUrlBitmapCache.size > 30) noteUrlBitmapCache.clear()
+            noteUrlBitmapCache["$src|$reqW"] = loaded
+            asyncBmp = loaded
+        }
+    }
+    return syncBmp ?: asyncBmp
+}
+
+private fun fetchUrlBitmap(urlStr: String, cookie: String, reqW: Int): Bitmap? {
+    var conn: HttpURLConnection? = null
+    return try {
+        conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 5000
+            readTimeout = 10000
+            if (cookie.isNotEmpty()) setRequestProperty("Cookie", cookie)
+        }
+        if (conn.responseCode !in 200..299) return null
+        val bytes = conn.inputStream.use { it.readBytes() }
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        opts.inSampleSize = calculateInSampleSize(opts.outWidth, opts.outHeight, reqW, reqW)
+        opts.inJustDecodeBounds = false
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    } catch (_: Exception) {
+        null
+    } finally {
+        conn?.disconnect()
     }
 }
 

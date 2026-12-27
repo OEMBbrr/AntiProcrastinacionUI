@@ -448,6 +448,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Paste blocks toggle state ---
     btnDdPaste.classList.add('disabled');
 
+    // "Susurrito" SSE instantáneo: recarga tareas y puntos de calendario sin sondeo
+    chrome.runtime.onMessage.addListener((msg) => {
+        if (msg && msg.action === 'syncWhisper' && (msg.scope === 'apCalendar' || msg.scope === 'apPlanner')) {
+            loadTasks();
+        }
+    });
+
     // Initial load
     loadTasks();
 });

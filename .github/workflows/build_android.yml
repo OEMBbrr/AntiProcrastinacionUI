@@ -23,16 +23,29 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
+          echo "HOME=$HOME ANDROID_USER_HOME=${ANDROID_USER_HOME:-unset}"
           if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            TARGET_DIR="${ANDROID_USER_HOME:-$HOME/.android}"
+            mkdir -p "$HOME/.android" "$TARGET_DIR"
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
+            if [ "$TARGET_DIR/debug.keystore" != "$HOME/.android/debug.keystore" ]; then
+              cp "$HOME/.android/debug.keystore" "$TARGET_DIR/debug.keystore"
+            fi
+            ls -l "$HOME/.android/debug.keystore"
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true
           fi
 
       - name: Configurar Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
       - name: Compilar APK debug
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -Duser.home="$HOME"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          keytool -printcert -jarfile "$APK" | grep -E "SHA1:|SHA256:" || true
+          APKSIGNER=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs "$APK" | grep -E "SHA-1|SHA-256" || true; fi
 
       - name: Subir APK compilada
         uses: actions/upload-artifact@v4

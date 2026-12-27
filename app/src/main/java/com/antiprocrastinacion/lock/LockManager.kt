@@ -2698,12 +2698,12 @@ class LockManager private constructor(context: Context) {
                 }
             }
 
-            // Fusionar notas locales y remotas sin duplicados
-            val mergedMap = LinkedHashMap<String, ZenNote>()
-            loadLocalNotes().forEach { mergedMap[it.id] = it }
-            remoteList.forEach { mergedMap[it.id] = it }
-
-            val finalList = mergedMap.values.sortedByDescending { it.timestamp }
+            // Remoto es fuente de verdad (borrados en web/PC se propagan); conserva notas recién creadas (<10 s)
+            val nowMs = System.currentTimeMillis()
+            val finalMap = LinkedHashMap<String, ZenNote>()
+            remoteList.forEach { finalMap[it.id] = it }
+            loadLocalNotes().forEach { ln -> if (!finalMap.containsKey(ln.id) && nowMs - ln.timestamp < 10_000L) finalMap[ln.id] = ln }
+            val finalList = finalMap.values.sortedByDescending { it.timestamp }
             saveLocalNotes(finalList)
             val list = finalList
             postMain { onNotesUpdated(list) }
@@ -2730,9 +2730,10 @@ class LockManager private constructor(context: Context) {
             for (el in arr) {
                 try { remoteList.add(gson.fromJson(el, CalendarTask::class.java)) } catch (_: Exception) {}
             }
+            val nowCalMs = System.currentTimeMillis()
             val mergedMap = LinkedHashMap<String, CalendarTask>()
-            loadLocalCalendar().forEach { mergedMap[it.id] = it }
             remoteList.forEach { mergedMap[it.id] = it }
+            loadLocalCalendar().forEach { lt -> if (!mergedMap.containsKey(lt.id) && nowCalMs - lt.timestamp < 10_000L) mergedMap[lt.id] = lt }
             val merged = mergedMap.values.toList()
             val mergedJson = gson.toJson(merged)
             saveLocalCalendar(merged)
