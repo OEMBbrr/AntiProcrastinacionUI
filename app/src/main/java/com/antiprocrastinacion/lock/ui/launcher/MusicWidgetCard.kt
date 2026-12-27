@@ -199,11 +199,14 @@ fun MusicWidgetCard() {
         val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "") ?: ""
         val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
         if (!SyncGuard.isNetworkAllowed(context)) { srvStatus = "Solo Wi-Fi activo"; return }
-        if (recordHistory && trackPath.isNotEmpty() && trackPath != target.path) {
+        val changingTrack = trackPath != target.path
+        if (recordHistory && trackPath.isNotEmpty() && changingTrack) {
             historyPaths = (historyPaths + trackPath).takeLast(30)
         }
         trackPath = target.path
-        curLyric = ""; nextLyric = ""; lyrics = emptyList()
+        if (changingTrack) {
+            curLyric = ""; nextLyric = ""; lyrics = emptyList()
+        }
         try { mediaPlayer?.stop(); mediaPlayer?.release() } catch (_: Exception) {}
         val mp = MediaPlayer().apply {
             setAudioAttributes(
