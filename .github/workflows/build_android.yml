@@ -39,12 +39,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Compilar APK debug
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -Duser.home="$HOME"
+          ./gradlew assembleDebug --no-daemon
           APK=app/build/outputs/apk/debug/app-debug.apk
-          keytool -printcert -jarfile "$APK" | grep -E "SHA1:|SHA256:" || true
           APKSIGNER=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$APKSIGNER" ] && [ -f "$HOME/.android/debug.keystore" ]; then
+            "$APKSIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --ks-key-alias androiddebugkey --key-pass pass:android "$APK"
+          fi
           if [ -n "$APKSIGNER" ]; then "$APKSIGNER" verify --print-certs "$APK" | grep -E "SHA-1|SHA-256" || true; fi
 
       - name: Subir APK compilada
