@@ -38,7 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antiprocrastinacion.lock.SyncGuard
 import com.antiprocrastinacion.lock.ui.theme.*
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -87,6 +90,109 @@ private sealed class AiChatSendRes {
 }
 
 /**
+ * Estado y cola persistente a nivel de app: evita que salir del chat o cambiar
+ * a YouTube cancele la petición HTTP y deje mensajes pegados en "Enviando…".
+ */
+private object AiChatRuntime {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val inFlightIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+    val storeFlow = MutableStateFlow<AiChatsStore?>(null)
+    val sendingFlow = MutableStateFlow(false)
+    val noticeFlow = MutableStateFlow("")
+    private val ioLock = Any()
+
+    fun ensureLoaded(file: File): AiChatsStore = synchronized(ioLock) {
+        storeFlow.value?.let { return it }
+        val loaded = loadAiStore(file)
+        var healed = false
+        val fixedSessions = loaded.sessions.map { s ->
+            val fixedMsgs = s.messages.map { m ->
+                if (m.status == "sending" && m.id !in inFlightIds) {
+                    healed = true
+                    m.copy(status = "pending")
+                } else m
+            }
+            s.copy(messages = fixedMsgs)
+        }
+        val finalStore = loaded.copy(sessions = fixedSessions)
+        if (healed) saveAiStore(file, finalStore)
+        storeFlow.value = finalStore
+        finalStore
+    }
+
+    fun commit(file: File, next: AiChatsStore) = synchronized(ioLock) {
+        storeFlow.value = next
+        saveAiStore(file, next)
+    }
+
+    fun sendPending(ctx: Context, file: File, chatId: String) {
+        if (sendingFlow.value) return
+        val prefs = ctx.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE)
+        val cur = ensureLoaded(file)
+        val chat = cur.sessions.firstOrNull { it.id == chatId } ?: return
+        val batch = chat.messages.filter { it.role == "user" && (it.status == "pending" || it.status == "error") }
+        if (batch.isEmpty()) return
+        if (!SyncGuard.isNetworkAllowed(ctx)) {
+            noticeFlow.value = "Sin Wi-Fi: órdenes guardadas en espera"
+            return
+        }
+        val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "").orEmpty()
+        if (cookie.isBlank()) {
+            noticeFlow.value = "Inicia sesión en OEMB Cloud (Mi Cuenta)"
+            return
+        }
+        val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
+        val ids = batch.map { it.id }.toSet()
+        inFlightIds.addAll(ids)
+        sendingFlow.value = true
+        noticeFlow.value = ""
+        commit(file, cur.copy(sessions = cur.sessions.map { s ->
+            if (s.id != chatId) s else s.copy(
+                messages = s.messages.map { m -> if (m.id in ids) m.copy(status = "sending") else m },
+                updatedAt = System.currentTimeMillis()
+            )
+        }))
+        scope.launch {
+            try {
+                val res = postAiChatBatch(base, cookie, batch)
+                synchronized(ioLock) {
+                    val latest = ensureLoaded(file)
+                    val updated = latest.copy(sessions = latest.sessions.map { s ->
+                        if (s.id != chatId) s else when (res) {
+                            is AiChatSendRes.Ok -> s.copy(
+                                messages = s.messages.map { m -> if (m.id in ids) m.copy(status = "done") else m } +
+                                    AiChatMsg(
+                                        id = "res_${System.currentTimeMillis()}",
+                                        role = "assistant",
+                                        text = res.summary,
+                                        date = chatTodayIso(),
+                                        status = "done",
+                                        meta = res.meta,
+                                        targetDate = res.targetDate
+                                    ),
+                                updatedAt = System.currentTimeMillis()
+                            )
+                            is AiChatSendRes.Err -> {
+                                noticeFlow.value = res.message
+                                s.copy(
+                                    messages = s.messages.map { m -> if (m.id in ids) m.copy(status = "error") else m },
+                                    updatedAt = System.currentTimeMillis()
+                                )
+                            }
+                        }
+                    })
+                    storeFlow.value = updated
+                    saveAiStore(file, updated)
+                }
+            } finally {
+                inFlightIds.removeAll(ids)
+                sendingFlow.value = false
+            }
+        }
+    }
+}
+
+/**
  * Mini-app de chat IA multi-sesión (estilo Notas/Sueño/Tareas):
  * - Varios chats independientes con sus órdenes pendientes locales offline.
  * - Adjuntos reales (archivos/imágenes guardados en filesDir/ai_attachments y enviados al servidor).
@@ -98,103 +204,53 @@ fun AiChatScreen(
     onOpenPlanner: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val appCtx = remember { context.applicationContext }
     val scope = rememberCoroutineScope()
-    val prefs = remember { context.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE) }
-    val storeFile = remember { File(context.filesDir, "ai_chats_v1.json") }
-    val attachDir = remember { File(context.filesDir, "ai_attachments").apply { mkdirs() } }
+    val storeFile = remember { File(appCtx.filesDir, "ai_chats_v1.json") }
+    val attachDir = remember { File(appCtx.filesDir, "ai_attachments").apply { mkdirs() } }
 
-    var store by remember { mutableStateOf(loadAiStore(storeFile)) }
+    LaunchedEffect(Unit) { AiChatRuntime.ensureLoaded(storeFile) }
+    val storeNullable by AiChatRuntime.storeFlow.collectAsState()
+    val store = storeNullable ?: AiChatRuntime.ensureLoaded(storeFile)
+    val sending by AiChatRuntime.sendingFlow.collectAsState()
+    val notice by AiChatRuntime.noticeFlow.collectAsState()
     var input by remember { mutableStateOf("") }
     var pendingAttachments by remember { mutableStateOf<List<AiAttachment>>(emptyList()) }
-    var sending by remember { mutableStateOf(false) }
     var showChatsDialog by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
     val active = store.sessions.firstOrNull { it.id == store.activeId } ?: store.sessions.first()
     val pendingMsgs = active.messages.filter { it.role == "user" && (it.status == "pending" || it.status == "error") }
 
     fun commit(next: AiChatsStore) {
-        store = next
-        saveAiStore(storeFile, next)
+        AiChatRuntime.commit(storeFile, next)
     }
 
     fun updateActive(transform: (AiChatSession) -> AiChatSession) {
-        val updated = store.sessions.map { if (it.id == active.id) transform(it) else it }
-        commit(store.copy(sessions = updated))
+        val cur = AiChatRuntime.ensureLoaded(storeFile)
+        val updated = cur.sessions.map { if (it.id == active.id) transform(it) else it }
+        commit(cur.copy(sessions = updated))
     }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         if (pendingAttachments.size >= 3) {
-            notice = "Máximo 3 adjuntos por mensaje"
+            AiChatRuntime.noticeFlow.value = "Máximo 3 adjuntos por mensaje"
             return@rememberLauncherForActivityResult
         }
         scope.launch {
-            val copied = withContext(Dispatchers.IO) { copyUriToAttachments(context, uri, attachDir) }
+            val copied = withContext(Dispatchers.IO) { copyUriToAttachments(appCtx, uri, attachDir) }
             if (copied == null) {
-                notice = "No se pudo adjuntar (máx. 2 MB)"
+                AiChatRuntime.noticeFlow.value = "No se pudo adjuntar (máx. 2 MB)"
             } else {
                 pendingAttachments = pendingAttachments + copied
-                notice = ""
+                AiChatRuntime.noticeFlow.value = ""
             }
         }
     }
 
     fun sendPendingForChat(chatId: String) {
-        if (sending) return
-        val chat = store.sessions.firstOrNull { it.id == chatId } ?: return
-        val batch = chat.messages.filter { it.role == "user" && (it.status == "pending" || it.status == "error") }
-        if (batch.isEmpty()) return
-        if (!SyncGuard.isNetworkAllowed(context)) {
-            notice = "Sin Wi-Fi: órdenes guardadas en espera"
-            return
-        }
-        val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "").orEmpty()
-        if (cookie.isBlank()) {
-            notice = "Inicia sesión en OEMB Cloud (Mi Cuenta)"
-            return
-        }
-        val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
-        val ids = batch.map { it.id }.toSet()
-        sending = true
-        notice = ""
-        commit(store.copy(sessions = store.sessions.map { s ->
-            if (s.id != chatId) s else s.copy(
-                messages = s.messages.map { m -> if (m.id in ids) m.copy(status = "sending") else m },
-                updatedAt = System.currentTimeMillis()
-            )
-        }))
-        scope.launch {
-            val res = withContext(Dispatchers.IO) { postAiChatBatch(base, cookie, batch) }
-            sending = false
-            commit(store.copy(sessions = store.sessions.map { s ->
-                if (s.id != chatId) s else {
-                    when (res) {
-                        is AiChatSendRes.Ok -> s.copy(
-                            messages = s.messages.map { m -> if (m.id in ids) m.copy(status = "done") else m } +
-                                AiChatMsg(
-                                    id = "res_${System.currentTimeMillis()}",
-                                    role = "assistant",
-                                    text = res.summary,
-                                    date = chatTodayIso(),
-                                    status = "done",
-                                    meta = res.meta,
-                                    targetDate = res.targetDate
-                                ),
-                            updatedAt = System.currentTimeMillis()
-                        )
-                        is AiChatSendRes.Err -> {
-                            notice = res.message
-                            s.copy(
-                                messages = s.messages.map { m -> if (m.id in ids) m.copy(status = "error") else m },
-                                updatedAt = System.currentTimeMillis()
-                            )
-                        }
-                    }
-                }
-            }))
-        }
+        AiChatRuntime.sendPending(appCtx, storeFile, chatId)
     }
 
     fun submitMessage(prefill: String? = null) {
@@ -214,7 +270,7 @@ fun AiChatScreen(
         if (prefill == null) input = ""
         pendingAttachments = emptyList()
         if (active.mode == "cloud") sendPendingForChat(active.id)
-        else notice = "Guardado en espera (modo offline)"
+        else AiChatRuntime.noticeFlow.value = "Guardado en espera (modo offline)"
     }
 
     fun createNewChat() {
@@ -271,10 +327,11 @@ fun AiChatScreen(
                 text = "Chats (${store.sessions.size})",
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = ZenOlive,
+                color = ZenCharcoal,
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(ZenBgSoft)
+                    .border(1.dp, ZenBorderLight, RoundedCornerShape(999.dp))
                     .clickable { showChatsDialog = true }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             )
@@ -627,7 +684,7 @@ private fun postAiChatBatch(base: String, cookie: String, batch: List<AiChatMsg>
         requestMethod = "POST"
         doOutput = true
         connectTimeout = 5_000
-        readTimeout = 95_000
+        readTimeout = 100_000
         setRequestProperty("Content-Type", "application/json")
         setRequestProperty("Cookie", cookie)
     }
@@ -644,7 +701,9 @@ private fun postAiChatBatch(base: String, cookie: String, batch: List<AiChatMsg>
                 if (cr.optInt("nodes") > 0) parts += "${cr.optInt("nodes")} nodo(s)"
                 if (cr.optInt("connections") > 0) parts += "${cr.optInt("connections")} conexión(es)"
                 if (cr.optInt("notes") > 0) parts += "${cr.optInt("notes")} nota(s)"
+                if (cr.optInt("plans2027") > 0) parts += "${cr.optInt("plans2027")} plan 2027"
                 if (cr.optInt("tasks") > 0) parts += "${cr.optInt("tasks")} tarea(s)"
+                if (cr.optInt("memories") > 0) parts += "${cr.optInt("memories")} recuerdo(s)"
                 if (cr.optInt("files") > 0) parts += "${cr.optInt("files")} archivo(s)"
             }
             val dates = j.optJSONArray("dates")

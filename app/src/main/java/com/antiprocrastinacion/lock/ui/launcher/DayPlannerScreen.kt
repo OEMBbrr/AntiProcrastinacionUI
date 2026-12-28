@@ -100,10 +100,19 @@ import kotlin.math.PI
 // Lógica determinística e idéntica a la de la extensión (day_planner.js)
 // para que ambos lados calculen el mismo layout y no se peleen al guardar.
 fun plannerWidth(p: PlannerWidget) = if (p.width > 0) p.width.toFloat() else 300f
-fun plannerHeight(p: PlannerWidget) = if (p.height > 0) p.height.toFloat() else 100f
+fun plannerHeight(p: PlannerWidget): Float {
+    if (p.height > 0) return p.height.toFloat()
+    val charsPerLine = ((plannerWidth(p) - 76f) / 7.5f).toInt().coerceAtLeast(16)
+    val items = if (p.items.isNotEmpty()) p.items else listOf(PlannerItem())
+    val bodyH = items.sumOf {
+        val lines = ((it.content.length + charsPerLine - 1) / charsPerLine).coerceAtLeast(1)
+        (lines * 22 + 12).coerceAtLeast(34)
+    }
+    return (118 + bodyH).coerceAtLeast(170).toFloat()
+}
 
 fun resolveOverlaps(list: List<PlannerWidget>): List<PlannerWidget> {
-    val gap = 10
+    val gap = 24
     val sorted = list.sortedWith(compareBy<PlannerWidget> { it.y }.thenBy { it.x })
     val placed = mutableListOf<PlannerWidget>()
     val byId = mutableMapOf<String, PlannerWidget>()

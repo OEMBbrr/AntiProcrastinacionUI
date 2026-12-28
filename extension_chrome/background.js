@@ -1530,11 +1530,25 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             blocks.push({ id: '__lockmode__', type: 'meta', title: request.lockMode ? '1' : '0' });
         }
 
-        // Separate regular blocks from recurring blocks
-        const recurringBlocks = blocks.filter(b => b && b.id !== '__lockmode__' && b.recurrence && b.recurrence !== 'once');
-        const regularBlocks = blocks.filter(b => !b || b.id === '__lockmode__' || !b.recurrence || b.recurrence === 'once');
+        // Separate regular blocks from recurring blocks, keeping those anchored to `date`
+        // inside the primary PUT so saving daily/weekly repeat never wipes other nodes or __lockmode__.
+        const recurringByDate = {};
+        const regularBlocks = [];
+        blocks.forEach(b => {
+            if (!b || b.id === '__lockmode__' || !b.recurrence || b.recurrence === 'once') {
+                regularBlocks.push(b);
+            } else {
+                const destDate = b.recurrenceStart || date;
+                if (destDate === date) {
+                    regularBlocks.push(b);
+                } else {
+                    if (!recurringByDate[destDate]) recurringByDate[destDate] = [];
+                    recurringByDate[destDate].push(b);
+                }
+            }
+        });
 
-        // Save regular blocks to primary date
+        // Save primary date (regular + recurring blocks whose recurrenceStart === date)
         chrome.storage.local.set({ [`planner_${date}`]: regularBlocks }, () => {
             sendResponse({ success: true });
             fetchDb(`/users/${target}/planner/${date}.json`, {
@@ -1543,19 +1557,21 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 body: JSON.stringify(regularBlocks)
             }).catch(() => {});
 
-            // Save recurring blocks to their recurrenceStart dates
-            const recurringByDate = {};
-            recurringBlocks.forEach(b => {
-                if (!b || b.id === '__lockmode__') return;
-                const destDate = b.recurrenceStart || date;
-                if (!recurringByDate[destDate]) recurringByDate[destDate] = [];
-                recurringByDate[destDate].push(b);
-            });
+            // Merge recurring blocks anchored to other dates without wiping existing nodes or __lockmode__
             Object.entries(recurringByDate).forEach(([destDate, recBlocks]) => {
-                fetchDb(`/users/${target}/planner/${destDate}.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(recBlocks)
+                fetchDb(`/users/${target}/planner/${destDate}.json`).then(async (res) => {
+                    const text = res ? await res.text() : 'null';
+                    const data = text && text !== 'null' ? JSON.parse(text) : null;
+                    const existing = Array.isArray(data) ? data : (data ? Object.values(data) : []);
+                    const recIds = new Set(recBlocks.map(b => b && b.id).filter(Boolean));
+                    const kept = existing.filter(b => b && b.id && !recIds.has(b.id));
+                    const merged = [...kept, ...recBlocks];
+                    chrome.storage.local.set({ [`planner_${destDate}`]: merged });
+                    fetchDb(`/users/${target}/planner/${destDate}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(merged)
+                    }).catch(() => {});
                 }).catch(() => {});
             });
 

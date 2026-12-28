@@ -95,13 +95,16 @@ document.addEventListener('DOMContentLoaded', () => {
             // antes de comparar, y comparar también contra el DOM actual.
             const raw = changes[plannerKey].newValue;
             const inc = Array.isArray(raw) ? raw.filter(b => b && b.id !== '__lockmode__') : raw;
+            const incLock = Array.isArray(raw) ? raw.find(b => b && b.id === '__lockmode__') : null;
+            const remoteLockBool = incLock ? incLock.title === '1' : null;
+            const lockChanged = remoteLockBool !== null && remoteLockBool !== lockModeEnabled;
             const incJson = stableBlockJSON(inc);
-            if (incJson === lastSavedJson || incJson === domJson()) return;
+            if (!lockChanged && (incJson === lastSavedJson || incJson === domJson())) return;
             const oldRaw = changes[plannerKey].oldValue;
             const oldInc = Array.isArray(oldRaw) ? oldRaw.filter(b => b && b.id !== '__lockmode__') : oldRaw;
-            if (stableBlockJSON(oldInc) === incJson) return;
-            // Usuario ocupado: aplazar en vez de re-renderizar por debajo.
-            if (isUserBusy()) { pendingReload = true; unappliedRemote = true; return; }
+            if (!lockChanged && stableBlockJSON(oldInc) === incJson) return;
+            // Usuario ocupado: aplazar en vez de re-renderizar por debajo (salvo cambio de candado).
+            if (isUserBusy() && !lockChanged) { pendingReload = true; unappliedRemote = true; return; }
             loadWidgets();
         }
     });
@@ -771,12 +774,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Resuelve cajones superpuestos empujándolos hacia abajo (cascada).
-    // Lógica determinística e idéntica a la del teléfono para que ambos lados
-    // calculen el mismo layout y no se peleen al guardar.
+    // Estimador determinístico compartido con server.js y DayPlannerScreen.kt
+    // para evitar solapamientos en cajones auto-height (height: null/0).
+    function estimateWidgetHeight(p) {
+        if (p && p.height && p.height > 0) return p.height;
+        const w = (p && p.width && p.width > 0) ? p.width : 300;
+        const charsPerLine = Math.max(16, Math.floor((w - 76) / 7.5));
+        const items = (p && Array.isArray(p.items) && p.items.length) ? p.items : [{ content: '' }];
+        const bodyH = items.reduce((sum, it) => {
+            const len = String((it && it.content) || '').length;
+            const lines = Math.max(1, Math.ceil(len / charsPerLine));
+            return sum + Math.max(34, lines * 22 + 12);
+        }, 0);
+        return Math.max(170, 118 + bodyH);
+    }
+
     function resolveOverlaps(list) {
         const effW = p => (p.width && p.width > 0) ? p.width : 300;
-        const effH = p => (p.height && p.height > 0) ? p.height : 100;
-        const GAP = 10;
+        const effH = p => estimateWidgetHeight(p);
+        const GAP = 24;
         const sorted = list.slice().sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0));
         const placed = [];
         const resolvedMap = {};
@@ -935,6 +951,12 @@ document.addEventListener('DOMContentLoaded', () => {
         boardContainer.querySelectorAll('.widget-card').forEach(el => {
             const blocked = computeBlockedState(el.getAttribute('data-id'));
             el.classList.toggle('widget-blocked', blocked);
+            el.querySelectorAll('input[type="checkbox"], .add-item-btn, .widget-title').forEach(ctrl => {
+                ctrl.disabled = blocked;
+            });
+            el.querySelectorAll('.item-content').forEach(ce => {
+                ce.setAttribute('contenteditable', blocked ? 'false' : 'true');
+            });
             let ov = el.querySelector('.widget-lock-overlay');
             if (blocked && !ov) {
                 ov = document.createElement('div');
