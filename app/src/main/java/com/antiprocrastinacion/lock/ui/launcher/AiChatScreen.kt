@@ -109,7 +109,7 @@ private object AiChatRuntime {
             val fixedMsgs = s.messages.map { m ->
                 if (m.status == "sending" && m.id !in inFlightIds) {
                     healed = true
-                    m.copy(status = "pending")
+                    m.copy(status = "error")
                 } else m
             }
             s.copy(messages = fixedMsgs)
@@ -125,12 +125,16 @@ private object AiChatRuntime {
         saveAiStore(file, next)
     }
 
-    fun sendPending(ctx: Context, file: File, chatId: String) {
+    fun sendPending(ctx: Context, file: File, chatId: String, onlyIds: Set<String>? = null) {
         if (sendingFlow.value) return
         val prefs = ctx.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE)
         val cur = ensureLoaded(file)
         val chat = cur.sessions.firstOrNull { it.id == chatId } ?: return
-        val batch = chat.messages.filter { it.role == "user" && (it.status == "pending" || it.status == "error") }
+        val batch = if (onlyIds != null) {
+            chat.messages.filter { it.role == "user" && it.id in onlyIds }
+        } else {
+            chat.messages.filter { it.role == "user" && (it.status == "pending" || it.status == "error") }
+        }
         if (batch.isEmpty()) return
         if (!SyncGuard.isNetworkAllowed(ctx)) {
             noticeFlow.value = "Sin Wi-Fi: órdenes guardadas en espera"
@@ -249,8 +253,18 @@ fun AiChatScreen(
         }
     }
 
-    fun sendPendingForChat(chatId: String) {
-        AiChatRuntime.sendPending(appCtx, storeFile, chatId)
+    fun sendPendingForChat(chatId: String, onlyIds: Set<String>? = null) {
+        AiChatRuntime.sendPending(appCtx, storeFile, chatId, onlyIds)
+    }
+
+    fun discardPendingForChat(chatId: String) {
+        val cur = AiChatRuntime.ensureLoaded(storeFile)
+        commit(cur.copy(sessions = cur.sessions.map { s ->
+            if (s.id != chatId) s else s.copy(
+                messages = s.messages.filterNot { it.role == "user" && (it.status == "pending" || it.status == "error") },
+                updatedAt = System.currentTimeMillis()
+            )
+        }))
     }
 
     fun submitMessage(prefill: String? = null) {
@@ -269,7 +283,7 @@ fun AiChatScreen(
         updateActive { it.copy(title = newTitle, messages = it.messages + userMsg, updatedAt = System.currentTimeMillis()) }
         if (prefill == null) input = ""
         pendingAttachments = emptyList()
-        if (active.mode == "cloud") sendPendingForChat(active.id)
+        if (active.mode == "cloud") sendPendingForChat(active.id, setOf(userMsg.id))
         else AiChatRuntime.noticeFlow.value = "Guardado en espera (modo offline)"
     }
 
@@ -365,6 +379,7 @@ fun AiChatScreen(
         if (pendingMsgs.isNotEmpty()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -373,14 +388,21 @@ fun AiChatScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(
-                    "${pendingMsgs.size} orden(es) en espera",
-                    fontSize = 12.sp,
+                    "${pendingMsgs.size} pendiente(s) / fallida(s)",
+                    fontSize = 11.5.sp,
                     color = ZenCharcoal,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = if (sending) "Enviando…" else "Enviar ahora",
-                    fontSize = 12.sp,
+                    text = "Descartar",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = ZenSage,
+                    modifier = Modifier.clickable(enabled = !sending) { discardPendingForChat(active.id) }
+                )
+                Text(
+                    text = if (sending) "Enviando…" else "Reintentar",
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = ZenOlive,
                     modifier = Modifier.clickable(enabled = !sending) { sendPendingForChat(active.id) }
