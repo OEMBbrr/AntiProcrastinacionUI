@@ -41,7 +41,7 @@ object ExternalWidgetsStore {
     private const val KEY_IDS = "external_widget_ids"
     private const val KEY_SIZES = "external_widget_sizes"
 
-    val SIZE_CYCLE = listOf("4x1", "4x2", "2x2", "2x1")
+    val SIZE_CYCLE = listOf("4x1", "4x2", "4x3", "2x2", "2x1")
 
     @Volatile
     private var host: AppWidgetHost? = null
@@ -94,6 +94,7 @@ private fun isHalfWidth(sizeKey: String): Boolean = sizeKey.startsWith("2x")
 
 private fun heightForSize(sizeKey: String, minHeightDp: Int): Int = when (sizeKey) {
     "2x2" -> 168
+    "4x3" -> 286
     "4x2" -> 210
     "2x1" -> 96
     else -> minHeightDp.coerceIn(72, 160)

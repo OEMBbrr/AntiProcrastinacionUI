@@ -248,8 +248,10 @@ fun LauncherScreen(
             )
             Spacer(modifier = Modifier.height(14.dp))
 
-            // ---- Paso 6: Música dual (Lark Player / OEMB Cloud + letras .lrc) + widgets externos ----
+            // ---- Paso 6 & 11: Música en 2º plano (OEMB/Lark) + Planificador 2027 + widgets externos ----
             MusicWidgetCard()
+            Spacer(modifier = Modifier.height(12.dp))
+            Plan2027WidgetCard()
             Spacer(modifier = Modifier.height(12.dp))
             ExternalWidgetsSection(isEditing = homeEditing)
             Spacer(modifier = Modifier.height(14.dp))
