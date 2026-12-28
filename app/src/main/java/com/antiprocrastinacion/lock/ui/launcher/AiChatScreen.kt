@@ -579,18 +579,20 @@ private fun chatTodayIso(): String {
     return String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
 }
 
-private fun copyUriToAttachments(ctx: Context, uri: Uri, dir: File): AiAttachment? = try {
-    var displayName = "archivo"
-    ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-        if (c.moveToFirst()) displayName = c.getString(0) ?: displayName
-    }
-    val safeName = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80)
-    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-    if (bytes.size > MAX_ATTACH_BYTES) return null
-    val dst = File(dir, "${System.currentTimeMillis()}_$safeName")
-    dst.writeBytes(bytes)
-    AiAttachment(name = safeName, localPath = dst.absolutePath, sizeBytes = bytes.size.toLong())
-} catch (_: Exception) { null }
+private fun copyUriToAttachments(ctx: Context, uri: Uri, dir: File): AiAttachment? {
+    return try {
+        var displayName = "archivo"
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) displayName = c.getString(0) ?: displayName
+        }
+        val safeName = displayName.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80)
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        if (bytes.size > MAX_ATTACH_BYTES) return null
+        val dst = File(dir, "${System.currentTimeMillis()}_$safeName")
+        dst.writeBytes(bytes)
+        AiAttachment(name = safeName, localPath = dst.absolutePath, sizeBytes = bytes.size.toLong())
+    } catch (_: Exception) { null }
+}
 
 private fun postAiChatBatch(base: String, cookie: String, batch: List<AiChatMsg>): AiChatSendRes = try {
     val msgsArr = JSONArray()
