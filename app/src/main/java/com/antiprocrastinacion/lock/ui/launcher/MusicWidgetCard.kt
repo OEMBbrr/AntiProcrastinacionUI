@@ -1,7 +1,11 @@
 package com.antiprocrastinacion.lock.ui.launcher
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -35,9 +39,39 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.antiprocrastinacion.lock.OembMusicService
 import com.antiprocrastinacion.lock.OembMusicState
+import com.antiprocrastinacion.lock.ServerTrack
 import com.antiprocrastinacion.lock.ZenNotificationListenerService
 import com.antiprocrastinacion.lock.ui.theme.*
 import kotlinx.coroutines.delay
+
+private fun findOembCloudPkg(ctx: Context): String? {
+    val pm = ctx.packageManager
+    for (pkg in listOf("com.oemb.cloud.debug", "com.oemb.cloud")) {
+        try { pm.getPackageInfo(pkg, 0); return pkg } catch (_: Exception) {}
+    }
+    return null
+}
+
+private fun sendOembCmd(ctx: Context, cmd: String, seekMs: Int = -1) {
+    val pkg = findOembCloudPkg(ctx)
+    if (pkg != null) {
+        val i = Intent("com.oemb.cloud.ACTION_MUSIC_CMD")
+            .setPackage(pkg)
+            .putExtra("cmd", cmd)
+        if (seekMs >= 0) i.putExtra("seek_ms", seekMs)
+        ctx.sendBroadcast(i)
+    } else {
+        when (cmd) {
+            "INIT" -> OembMusicService.send(ctx, OembMusicService.ACTION_INIT)
+            "PLAY_PAUSE" -> OembMusicService.send(ctx, OembMusicService.ACTION_PLAY_PAUSE)
+            "NEXT" -> OembMusicService.send(ctx, OembMusicService.ACTION_NEXT)
+            "PREV" -> OembMusicService.send(ctx, OembMusicService.ACTION_PREV)
+            "SHUFFLE" -> OembMusicService.send(ctx, OembMusicService.ACTION_TOGGLE_SHUFFLE)
+            "LRC" -> OembMusicService.send(ctx, OembMusicService.ACTION_TOGGLE_LRC)
+            "SEEK" -> OembMusicService.seek(ctx, seekMs.coerceAtLeast(0))
+        }
+    }
+}
 
 /**
  * Widget dual de música ("Lienzo Zen"):
@@ -86,10 +120,45 @@ fun MusicWidgetCard() {
         }
     }
 
-    // Cargar catálogo OEMB Cloud una vez en OembMusicService (restaura última canción sin cambiarla)
+    // Escuchar estado en vivo del reproductor único de OEMB Cloud (misma canción en ambas apps)
+    DisposableEffect(context) {
+        val rx = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                val it = intent ?: return
+                val path = it.getStringExtra("path").orEmpty()
+                if (path.isNotEmpty()) {
+                    OembMusicState.currentTrack = ServerTrack(
+                        path = path,
+                        title = it.getStringExtra("title").orEmpty(),
+                        folder = it.getStringExtra("folder").orEmpty(),
+                        hasLyrics = it.getBooleanExtra("hasLyrics", false)
+                    )
+                }
+                OembMusicState.isPlaying = it.getBooleanExtra("isPlaying", false)
+                OembMusicState.shuffleOn = it.getBooleanExtra("shuffleOn", true)
+                OembMusicState.onlyLyrics = it.getBooleanExtra("onlyLyrics", false)
+                OembMusicState.positionMs = it.getIntExtra("positionMs", 0)
+                OembMusicState.durationMs = it.getIntExtra("durationMs", 0)
+                OembMusicState.statusText = it.getStringExtra("statusText").orEmpty()
+                OembMusicState.curLyric = it.getStringExtra("curLyric").orEmpty()
+                OembMusicState.nextLyric = it.getStringExtra("nextLyric").orEmpty()
+            }
+        }
+        val filter = IntentFilter("com.oemb.cloud.MUSIC_STATE")
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(rx, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(rx, filter)
+        }
+        sendOembCmd(context, "INIT")
+        onDispose { try { context.unregisterReceiver(rx) } catch (_: Exception) {} }
+    }
+
+    // Sincronizar con el reproductor único de OEMB Cloud al abrir la pestaña OEMB
     LaunchedEffect(mode) {
         if (mode == "oemb") {
-            OembMusicService.send(context, OembMusicService.ACTION_INIT)
+            sendOembCmd(context, "INIT")
         }
     }
 
@@ -163,10 +232,10 @@ fun MusicWidgetCard() {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MusicPill("Aleatorio", OembMusicState.shuffleOn) {
-                        OembMusicService.send(context, OembMusicService.ACTION_TOGGLE_SHUFFLE)
+                        sendOembCmd(context, "SHUFFLE")
                     }
                     MusicPill("Letras (.lrc)", OembMusicState.onlyLyrics) {
-                        OembMusicService.send(context, OembMusicService.ACTION_TOGGLE_LRC)
+                        sendOembCmd(context, "LRC")
                     }
                 }
                 Text(curTrack?.title ?: "OEMB Cloud", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = ZenCharcoal, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -184,7 +253,7 @@ fun MusicWidgetCard() {
                         Slider(
                             value = (OembMusicState.positionMs.toFloat() / OembMusicState.durationMs.toFloat()).coerceIn(0f, 1f),
                             onValueChange = { frac ->
-                                OembMusicService.seek(context, (frac * OembMusicState.durationMs).toInt())
+                                sendOembCmd(context, "SEEK", (frac * OembMusicState.durationMs).toInt())
                             },
                             colors = SliderDefaults.colors(thumbColor = ZenOlive, activeTrackColor = ZenOlive, inactiveTrackColor = ZenBgSoft),
                             modifier = Modifier.weight(1f).height(20.dp).padding(horizontal = 6.dp)
@@ -195,19 +264,19 @@ fun MusicWidgetCard() {
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 MusicCtrlBtn(Icons.Default.Shuffle, "Aleatorio", active = OembMusicState.shuffleOn) {
-                    OembMusicService.send(context, OembMusicService.ACTION_TOGGLE_SHUFFLE)
+                    sendOembCmd(context, "SHUFFLE")
                 }
                 Spacer(Modifier.width(10.dp))
                 MusicCtrlBtn(Icons.Default.SkipPrevious, "Anterior") {
-                    OembMusicService.send(context, OembMusicService.ACTION_PREV)
+                    sendOembCmd(context, "PREV")
                 }
                 Spacer(Modifier.width(12.dp))
                 MusicCtrlBtn(if (OembMusicState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Reproducir o pausar", primary = true) {
-                    OembMusicService.send(context, OembMusicService.ACTION_PLAY_PAUSE)
+                    sendOembCmd(context, "PLAY_PAUSE")
                 }
                 Spacer(Modifier.width(12.dp))
                 MusicCtrlBtn(Icons.Default.SkipNext, "Siguiente") {
-                    OembMusicService.send(context, OembMusicService.ACTION_NEXT)
+                    sendOembCmd(context, "NEXT")
                 }
             }
         }
