@@ -192,6 +192,7 @@ class LockManager private constructor(context: Context) {
                     triggerPollNow("tregua")
                     triggerPollNow("authReq")
                 }
+                "plan2027" -> plan2027Version.value++
             }
         }
         // Inicializar clave de dispositivo única si no existe
@@ -220,6 +221,7 @@ class LockManager private constructor(context: Context) {
         // V31: SINGLETON — el servicio, la activity, el widget y el listener de
         // notificaciones comparten UNA sola instancia (un solo LanServer y latido).
         @Volatile private var instance: LockManager? = null
+        val plan2027Version = kotlinx.coroutines.flow.MutableStateFlow(0)
 
         fun getInstance(context: Context): LockManager {
             val app = context.applicationContext

@@ -1,6 +1,9 @@
 package com.antiprocrastinacion.lock.ui.launcher
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.antiprocrastinacion.lock.LockManager
 import com.antiprocrastinacion.lock.SyncGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -126,7 +130,8 @@ fun Plan2027WidgetCard() {
         }
     }
 
-    LaunchedEffect(Unit) { refreshFromServer() }
+    val p27Version by LockManager.plan2027Version.collectAsState()
+    LaunchedEffect(p27Version) { refreshFromServer() }
 
     fun toggleGoal(id: String) {
         val next = hiddenIds.toMutableSet()
@@ -407,6 +412,25 @@ private fun QuickGoalActionDialog(
 
 @Composable
 private fun SpaceStageCanvas(goals: List<P27Goal>, compact: Boolean, modifier: Modifier) {
+    // Interpola cada cohete cuando cambia plan.json vía SSE para que se deslice en vivo
+    val shownProg = remember { mutableStateMapOf<String, Float>() }
+    val progKey = remember(goals) { goals.map { it.id to it.progress } }
+    LaunchedEffect(progKey) {
+        goals.forEach { g ->
+            val target = g.progress.coerceIn(0f, 1f)
+            val cur = shownProg[g.id]
+            if (cur == null) {
+                shownProg[g.id] = target
+            } else if (kotlin.math.abs(target - cur) > 0.001f) {
+                launch {
+                    Animatable(cur).animateTo(
+                        targetValue = target,
+                        animationSpec = tween(durationMillis = 1400, easing = FastOutSlowInEasing)
+                    ) { shownProg[g.id] = value }
+                }
+            }
+        }
+    }
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
@@ -516,20 +540,21 @@ private fun SpaceStageCanvas(goals: List<P27Goal>, compact: Boolean, modifier: M
                     }
                 }
 
-                // Cohetes separados perpendicularmente cuando coinciden
-                val sorted = goals.sortedBy { it.progress }
+                // Cohetes separados perpendicularmente cuando coinciden (ordenados por posición animada)
+                val posOf = { g: P27Goal -> (shownProg[g.id] ?: g.progress).coerceIn(0f, 1f) }
+                val sorted = goals.sortedBy { posOf(it) }
                 val offsets = mutableMapOf<String, Float>()
                 for (i in sorted.indices) {
                     var lane = 0
                     for (j in 0 until i) {
-                        if (kotlin.math.abs(sorted[i].progress - sorted[j].progress) < 0.065f) lane++
+                        if (kotlin.math.abs(posOf(sorted[i]) - posOf(sorted[j])) < 0.065f) lane++
                     }
                     val off = if (lane == 0) 0f else (if (lane % 2 == 1) -1f else 1f) * ceil(lane / 2.0).toFloat() * 28f
                     offsets[sorted[i].id] = off
                 }
 
                 sorted.forEach { g ->
-                    val t = g.progress.coerceIn(0f, 1f)
+                    val t = posOf(g)
                     val pt = p27BezPoint(t)
                     val dv = p27BezDeriv(t)
                     val len = hypot(dv[0], dv[1]).coerceAtLeast(1f)
