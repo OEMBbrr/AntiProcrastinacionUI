@@ -256,7 +256,7 @@ fun MusicWidgetCard() {
                                 sendOembCmd(context, "SEEK", (frac * OembMusicState.durationMs).toInt())
                             },
                             colors = SliderDefaults.colors(thumbColor = ZenOlive, activeTrackColor = ZenOlive, inactiveTrackColor = ZenBgSoft),
-                            modifier = Modifier.weight(1f).height(20.dp).padding(horizontal = 6.dp)
+                            modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
                         )
                         Text(fmtMs(OembMusicState.durationMs), fontSize = 10.sp, color = ZenSage)
                     }
