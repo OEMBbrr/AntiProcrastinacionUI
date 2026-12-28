@@ -27,6 +27,7 @@ import com.antiprocrastinacion.lock.ui.launcher.LauncherScreen
 import com.antiprocrastinacion.lock.ui.launcher.ModosScreen
 import com.antiprocrastinacion.lock.ui.launcher.NotesAppScreen
 import com.antiprocrastinacion.lock.ui.launcher.OnboardingScreen
+import com.antiprocrastinacion.lock.ui.launcher.GotaZenIntro
 import com.antiprocrastinacion.lock.ui.launcher.TutorialOverlay
 import com.antiprocrastinacion.lock.ui.launcher.CalendarScreen
 import com.antiprocrastinacion.lock.ui.launcher.DayPlannerScreen
@@ -59,6 +60,7 @@ private var pendingConfigSection by mutableStateOf<SettingsSection?>(null)
     // V24 (Propuesta 2): solicitud de tregua entrante desde el PC (null = ninguna)
     private var treguaRequest by mutableStateOf<String?>(null)
     // V24: código 2FA que el PC solicita para el Bloqueo Cruzado (null = ninguno)
+    private var showGotaIntro by mutableStateOf(false)
     private var authCodeRequest by mutableStateOf<String?>(null)
     // V43: estado del sign-in
     private var signInLoading by mutableStateOf(false)
@@ -186,6 +188,14 @@ private var pendingConfigSection by mutableStateOf<SettingsSection?>(null)
         }
 
         setContent {
+            LaunchedEffect(Unit) {
+                val p = getSharedPreferences("anti_procrastinacion_prefs", MODE_PRIVATE)
+                val force = intent?.getBooleanExtra("show_intro", false) == true
+                if (force || !p.getBoolean("ap_intro_gota_seen_v1", false)) {
+                    p.edit().putBoolean("ap_intro_gota_seen_v1", true).apply()
+                    showGotaIntro = true
+                }
+            }
             AntiProcrastinacionTheme(darkTheme = darkTheme) {
                 val scope = rememberCoroutineScope()
 
@@ -430,6 +440,14 @@ ConfigScreen(
                             showTutorial = false
                             lockManager.hasCompletedTutorial = true
                         }
+                    )
+                }
+
+                // Intro Gota Zen (solo primera vez o con extra show_intro=true)
+                if (showGotaIntro) {
+                    GotaZenIntro(
+                        title = "Bienvenido a AntiProcrastinación",
+                        onFinished = { showGotaIntro = false }
                     )
                 }
 

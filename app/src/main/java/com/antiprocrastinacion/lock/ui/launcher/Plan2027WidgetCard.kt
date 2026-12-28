@@ -185,13 +185,32 @@ fun Plan2027WidgetCard() {
             )
         }
 
-        // Escenario espacial Tierra -> Luna con curva Bezier y cohetes tangentes
+        // Escenario espacial Tierra -> Luna: al tocar abre OEMB Cloud directo en Despegue 2027
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(if (compact) 118.dp else 148.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .clickable { refreshFromServer() }
+                .clickable {
+                    val pm = context.packageManager
+                    val pkg = listOf("com.oemb.cloud.debug", "com.oemb.cloud").firstOrNull {
+                        try { pm.getPackageInfo(it, 0); true } catch (_: Exception) { false }
+                    }
+                    if (pkg != null) {
+                        try {
+                            val i = android.content.Intent().apply {
+                                setClassName(pkg, "com.oemb.cloud.MainActivity")
+                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                putExtra("open_tab", 3)
+                            }
+                            context.startActivity(i)
+                        } catch (_: Exception) {
+                            refreshFromServer()
+                        }
+                    } else {
+                        refreshFromServer()
+                    }
+                }
         ) {
             SpaceStageCanvas(goals = visibleGoals, compact = compact, modifier = Modifier.fillMaxSize())
         }

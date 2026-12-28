@@ -253,7 +253,7 @@ fun LauncherScreen(
             Spacer(modifier = Modifier.height(12.dp))
             Plan2027WidgetCard()
             Spacer(modifier = Modifier.height(12.dp))
-            ExternalWidgetsSection(isEditing = homeEditing)
+            ExternalWidgetsSection(isEditing = homeEditing, onEnterEdit = { homeEditing = true })
             Spacer(modifier = Modifier.height(14.dp))
 
             // ---- Widget: Modo Paseo (activa/desactiva a voluntad) ----

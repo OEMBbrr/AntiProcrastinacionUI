@@ -8,14 +8,17 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -100,8 +103,9 @@ private fun heightForSize(sizeKey: String, minHeightDp: Int): Int = when (sizeKe
     else -> minHeightDp.coerceIn(72, 160)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ExternalWidgetsSection(isEditing: Boolean) {
+fun ExternalWidgetsSection(isEditing: Boolean, onEnterEdit: () -> Unit = {}) {
     val context = LocalContext.current
     val appWidgetManager = remember { AppWidgetManager.getInstance(context) }
     val host = remember { ExternalWidgetsStore.getHost(context) }
@@ -241,7 +245,7 @@ fun ExternalWidgetsSection(isEditing: Boolean) {
                                         }
                                     }
                                 )
-                                // Chip discreto para ciclar tamaño: 4x1 -> 4x2 -> 2x2 -> 2x1
+                                // Chip discreto: toque cambia tamaño, pulsación larga activa edición/borrado
                                 Text(
                                     text = sz.replace('x', '×'),
                                     fontSize = 9.5.sp,
@@ -252,7 +256,10 @@ fun ExternalWidgetsSection(isEditing: Boolean) {
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(ZenBgSoft.copy(alpha = 0.88f))
                                         .border(0.5.dp, ZenBorderLight, RoundedCornerShape(999.dp))
-                                        .clickable { cycleSize(wid) }
+                                        .combinedClickable(
+                                            onClick = { cycleSize(wid) },
+                                            onLongClick = onEnterEdit
+                                        )
                                         .padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                                 if (isEditing) {
@@ -266,6 +273,18 @@ fun ExternalWidgetsSection(isEditing: Boolean) {
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(Icons.Default.Close, contentDescription = "Quitar widget", tint = ZenWhite, modifier = Modifier.size(16.dp))
+                                    }
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(22.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(ZenBgSoft.copy(alpha = 0.72f))
+                                            .combinedClickable(onClick = onEnterEdit, onLongClick = onEnterEdit),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Default.MoreHoriz, contentDescription = "Editar o quitar widget", tint = ZenSage, modifier = Modifier.size(14.dp))
                                     }
                                 }
                             }
