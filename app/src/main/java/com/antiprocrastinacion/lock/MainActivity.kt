@@ -22,6 +22,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.antiprocrastinacion.lock.ui.screens.ConfigScreen
 import com.antiprocrastinacion.lock.ui.screens.SettingsSection
 import com.antiprocrastinacion.lock.ui.screens.ZenScreen
+import com.antiprocrastinacion.lock.ui.launcher.AiChatScreen
 import com.antiprocrastinacion.lock.ui.launcher.AppDrawerScreen
 import com.antiprocrastinacion.lock.ui.launcher.LauncherScreen
 import com.antiprocrastinacion.lock.ui.launcher.ModosScreen
@@ -292,6 +293,7 @@ private var pendingConfigSection by mutableStateOf<SettingsSection?>(null)
                                 onOpenAppDrawer = { currentScreen = "drawer" },
                                 onOpenSettings = { currentScreen = "config" },
                                 onOpenModes = { currentScreen = "modos" },
+                                onOpenAi = { currentScreen = "ai" },
                                 onStartFocus = { minutes ->
                                     BiometricHelper.requireAuth(
                                         this@MainActivity,
@@ -366,6 +368,15 @@ private var pendingConfigSection by mutableStateOf<SettingsSection?>(null)
                         SleepCycleScreen(
                             lockManager = lockManager,
                             onBack = { currentScreen = "launcher" }
+                        )
+                    }
+                    "ai" -> {
+                        AiChatScreen(
+                            onBack = { currentScreen = "launcher" },
+                            onOpenPlanner = { dateStr ->
+                                selectedPlannerDate = dateStr
+                                currentScreen = "planner"
+                            }
                         )
                     }
                     "organizer" -> {

@@ -127,6 +127,7 @@ fun LauncherScreen(
     onOpenAppDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenModes: () -> Unit,
+    onOpenAi: () -> Unit = {},
     onStartFocus: (Int) -> Unit,
     paseoActive: Boolean,
     onTogglePaseo: () -> Unit,
@@ -253,8 +254,6 @@ fun LauncherScreen(
             Spacer(modifier = Modifier.height(12.dp))
             Plan2027WidgetCard()
             Spacer(modifier = Modifier.height(12.dp))
-            AiAssistantCard()
-            Spacer(modifier = Modifier.height(12.dp))
             ExternalWidgetsSection(isEditing = homeEditing, onEnterEdit = { homeEditing = true })
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -276,7 +275,8 @@ fun LauncherScreen(
                     onOpenNotes = onOpenNotes,
                     onOpenSleepCycle = onOpenSleepCycle,
                     onOpenOrganizer = onOpenOrganizer,
-                    onOpenModes = onOpenModes
+                    onOpenModes = onOpenModes,
+                    onOpenAi = onOpenAi
                 )
             }
 
@@ -1275,7 +1275,8 @@ private fun AppGrid(
     onOpenNotes: () -> Unit,
     onOpenSleepCycle: () -> Unit,
     onOpenOrganizer: () -> Unit,
-    onOpenModes: () -> Unit
+    onOpenModes: () -> Unit,
+    onOpenAi: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1285,6 +1286,7 @@ private fun AppGrid(
         AppIconTile(icon = Icons.Default.Bedtime, label = "Sueño", onClick = onOpenSleepCycle)
         AppIconTile(icon = Icons.Default.Checklist, label = "Tareas", onClick = onOpenOrganizer)
         AppIconTile(icon = Icons.Default.Tune, label = "Modos", onClick = onOpenModes)
+        AppIconTile(icon = Icons.Default.AutoAwesome, label = "IA", onClick = onOpenAi)
     }
 }
 
@@ -1294,14 +1296,14 @@ private fun AppIconTile(icon: ImageVector, label: String, onClick: () -> Unit) {
         modifier = Modifier
             .pressScale(onClick = onClick)
             .clip(RoundedCornerShape(18.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .size(52.dp)
+                .clip(RoundedCornerShape(15.dp))
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(LchAccent, LchAccent.copy(alpha = 0.78f))
