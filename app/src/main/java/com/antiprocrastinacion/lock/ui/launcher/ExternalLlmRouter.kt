@@ -41,7 +41,7 @@ internal object ExternalLlmRouter {
     private val palette = listOf("#5A6E61", "#0366d6", "#6f42c1", "#d73a49", "#33ECAB", "#F4A261")
 
     const val URL_NVIDIA = "https://integrate.api.nvidia.com/v1"
-    const val MODEL_NVIDIA = "nvidia/nemotron-3-ultra-550b-a55b"
+    const val MODEL_NVIDIA = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     const val URL_OPENROUTER = "https://openrouter.ai/api/v1"
     const val MODEL_OPENROUTER = "openrouter/free"
     const val URL_GROQ = "https://api.groq.com/openai/v1"
