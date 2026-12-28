@@ -120,12 +120,20 @@ internal object ExternalLlmRouter {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun todayAndTomorrow(): Pair<String, String> {
+    internal fun todayAndTomorrow(): Pair<String, String> {
         val c = Calendar.getInstance()
         val today = String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
         c.add(Calendar.DAY_OF_MONTH, 1)
         val tomorrow = String.format(Locale.US, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
         return today to tomorrow
+    }
+
+    internal fun ponytailPrompt(today: String, tomorrow: String, noteTitles: List<String>): String = buildString {
+        append("Ponytail: sin prosa ni markdown, solo JSON valido. ")
+        append("Hoy=$today man=$tomorrow. ")
+        append("Claves: summary,notes[{title,content,category,append}],tasks[{date,time,text,desc,priority}],nodes[{ref,date,type,title,items,priority,time,color}],connections[{fromRef,toRef,type:FLOW|DEPENDENCY|HIERARCHY|DECOR}]. ")
+        append("Usa fecha exacta pedida.")
+        if (noteTitles.isNotEmpty()) append(" Notas:${noteTitles.take(15).joinToString(",")}.")
     }
 
     fun runWithFailover(ctx: Context, lockManager: LockManager?, batch: List<AiChatMsg>): AiChatSendRes {
@@ -141,18 +149,8 @@ internal object ExternalLlmRouter {
         }
 
         val (today, tomorrow) = todayAndTomorrow()
-        val noteTitles = lockManager?.loadLocalNotes()?.mapNotNull { it.title.trim().takeIf { t -> t.isNotEmpty() } }?.take(30).orEmpty()
-        val sysPrompt = buildString {
-            append("Asistente personal AntiProcrastinación (Ponytail: breve y directo). Hoy=$today, manana=$tomorrow. ")
-            append("Responde SOLO un objeto JSON válido sin markdown con claves: ")
-            append("summary (string 1-2 lineas), ")
-            append("notes ([{title,content,category:general|tarea|idea|reflexion,append:bool}]), ")
-            append("tasks ([{date:YYYY-MM-DD,time:HH:MM o '',text,desc,priority:none|low|medium|high}]), ")
-            append("nodes ([{ref,date:YYYY-MM-DD,type:checklist|numbered|bullets|text,title,items:[string],priority,time,color}]), ")
-            append("connections ([{fromRef,toRef,type:FLOW|DEPENDENCY|HIERARCHY|DECOR}]). ")
-            append("Respeta la fecha exacta dicha ('el 30'->YYYY-MM-30, 'manana'->$tomorrow). ")
-            if (noteTitles.isNotEmpty()) append("NOTAS existentes: $noteTitles.")
-        }
+        val noteTitles = lockManager?.loadLocalNotes()?.mapNotNull { it.title.trim().takeIf { t -> t.isNotEmpty() } }?.take(15).orEmpty()
+        val sysPrompt = ponytailPrompt(today, tomorrow, noteTitles)
         val userText = batch.joinToString("\n") { "[base ${it.date}] ${it.text}" }
         val errs = mutableListOf<String>()
 
@@ -183,7 +181,7 @@ internal object ExternalLlmRouter {
             if (cfg.model.isNotBlank()) put("model", cfg.model)
             put("messages", messages)
             put("temperature", 0.2)
-            put("max_tokens", 1500)
+            put("max_tokens", 900)
         }
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -212,7 +210,7 @@ internal object ExternalLlmRouter {
         return choice.optJSONObject("message")?.optString("content").orEmpty()
     }
 
-    private fun parseJsonObject(raw: String): JSONObject? {
+    internal fun parseJsonObject(raw: String): JSONObject? {
         val clean = raw.trim()
             .removePrefix("```json").removePrefix("```JSON").removePrefix("```")
             .removeSuffix("```").trim()
@@ -228,7 +226,7 @@ internal object ExternalLlmRouter {
     private fun cleanDate(s: String, fallback: String): String =
         if (Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(s.trim())) s.trim() else fallback
 
-    private fun applyLocally(ctx: Context, lm: LockManager?, plan: JSONObject, defaultDate: String): Pair<String, String> {
+    internal fun applyLocally(ctx: Context, lm: LockManager?, plan: JSONObject, defaultDate: String): Pair<String, String> {
         if (lm == null) return "" to ""
         val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         var nNotes = 0; var nTasks = 0; var nNodes = 0; var nConns = 0
@@ -391,6 +389,8 @@ internal fun ExternalLlmConfigDialog(ctx: Context, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("Se guardan solo en tu teléfono (nunca en GitHub). Si una da error o límite, salta a la siguiente.", fontSize = 11.sp, color = ZenSage)
+                HorizontalDivider(color = ZenBorderLight)
+                LocalLlmSection(ctx)
                 HorizontalDivider(color = ZenBorderLight)
                 Text("FreeLLMAPI / Custom (Cerebras, Mistral…)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ZenCharcoal)
                 OutlinedTextField(cUrl, { cUrl = it }, label = { Text("Base URL (/v1)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp))

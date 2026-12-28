@@ -79,7 +79,7 @@ internal data class AiChatMsg(
 internal data class AiChatSession(
     val id: String,
     val title: String,
-    val mode: String, // "cloud" | "api" | "standby"
+    val mode: String, // "cloud" | "api" | "local" | "standby"
     val messages: List<AiChatMsg>,
     val updatedAt: Long = System.currentTimeMillis()
 )
@@ -139,9 +139,10 @@ private object AiChatRuntime {
         }
         if (batch.isEmpty()) return
         val useExternalApi = chat.mode == "api"
+        val useLocal = chat.mode == "local"
         var base = ""
         var cookie = ""
-        if (!useExternalApi) {
+        if (!useExternalApi && !useLocal) {
             if (!SyncGuard.isNetworkAllowed(ctx)) {
                 noticeFlow.value = "Sin Wi-Fi: órdenes guardadas en espera"
                 return
@@ -165,10 +166,10 @@ private object AiChatRuntime {
         }))
         scope.launch {
             try {
-                val res = if (useExternalApi) {
-                    ExternalLlmRouter.runWithFailover(ctx, lockManager, batch)
-                } else {
-                    postAiChatBatch(base, cookie, batch)
+                val res = when {
+                    useLocal -> LocalLlmEngine.runLocal(ctx, lockManager, batch)
+                    useExternalApi -> ExternalLlmRouter.runWithFailover(ctx, lockManager, batch)
+                    else -> postAiChatBatch(base, cookie, batch)
                 }
                 synchronized(ioLock) {
                     val latest = ensureLoaded(file)
@@ -296,7 +297,7 @@ fun AiChatScreen(
         updateActive { it.copy(title = newTitle, messages = it.messages + userMsg, updatedAt = System.currentTimeMillis()) }
         if (prefill == null) input = ""
         pendingAttachments = emptyList()
-        if (active.mode == "cloud" || active.mode == "api") sendPendingForChat(active.id, setOf(userMsg.id))
+        if (active.mode == "cloud" || active.mode == "api" || active.mode == "local") sendPendingForChat(active.id, setOf(userMsg.id))
         else AiChatRuntime.noticeFlow.value = "Guardado en espera (modo offline)"
     }
 
@@ -348,6 +349,7 @@ fun AiChatScreen(
                     when (active.mode) {
                         "cloud" -> "Nube · Antigravity"
                         "api" -> "API Externa · Failover (sin PC)"
+                        "local" -> "Local · ${LocalLlmEngine.activeLabel(appCtx)} (offline)"
                         else -> "En espera · sin enviar"
                     },
                     fontSize = 11.sp,
@@ -379,7 +381,7 @@ fun AiChatScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("cloud" to "Nube (Antigravity)", "api" to "API Externa", "standby" to "En espera").forEach { (k, label) ->
+            listOf("cloud" to "Nube (Antigravity)", "api" to "API Externa", "local" to "Local (Offline)", "standby" to "En espera").forEach { (k, label) ->
                 val sel = active.mode == k
                 Text(
                     text = label,

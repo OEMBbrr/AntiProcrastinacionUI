@@ -65,6 +65,9 @@ dependencies {
     // V43: QR code generation for TOTP (Google Authenticator)
     implementation("com.google.zxing:core:3.5.3")
 
+    // IA local offline (GGUF, llama.cpp b9878, arm64-v8a, ~2 MB AAR, sin NDK)
+    implementation("dev.ffmpegkit-maintained:llama-android:0.1.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Simulación interna / tests unitarios (V34: SleepAlarmCalculator)
