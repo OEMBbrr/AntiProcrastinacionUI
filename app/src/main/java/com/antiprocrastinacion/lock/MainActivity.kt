@@ -372,6 +372,7 @@ private var pendingConfigSection by mutableStateOf<SettingsSection?>(null)
                     }
                     "ai" -> {
                         AiChatScreen(
+                            lockManager = lockManager,
                             onBack = { currentScreen = "launcher" },
                             onOpenPlanner = { dateStr ->
                                 selectedPlannerDate = dateStr

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.antiprocrastinacion.lock.LockManager
 import com.antiprocrastinacion.lock.SyncGuard
 import com.antiprocrastinacion.lock.ui.theme.*
 import kotlinx.coroutines.CoroutineScope
@@ -56,13 +58,13 @@ private const val MAX_ATTACH_BYTES = 2 * 1024 * 1024
 private const val MAX_TEXT_SNIPPET = 16_000
 private val TEXT_EXTS = setOf("txt", "md", "csv", "json", "log", "xml", "yml", "yaml")
 
-private data class AiAttachment(
+internal data class AiAttachment(
     val name: String,
     val localPath: String,
     val sizeBytes: Long
 )
 
-private data class AiChatMsg(
+internal data class AiChatMsg(
     val id: String,
     val role: String, // "user" | "assistant"
     val text: String,
@@ -74,17 +76,17 @@ private data class AiChatMsg(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-private data class AiChatSession(
+internal data class AiChatSession(
     val id: String,
     val title: String,
-    val mode: String, // "cloud" | "standby"
+    val mode: String, // "cloud" | "api" | "standby"
     val messages: List<AiChatMsg>,
     val updatedAt: Long = System.currentTimeMillis()
 )
 
-private data class AiChatsStore(val activeId: String, val sessions: List<AiChatSession>)
+internal data class AiChatsStore(val activeId: String, val sessions: List<AiChatSession>)
 
-private sealed class AiChatSendRes {
+internal sealed class AiChatSendRes {
     data class Ok(val summary: String, val meta: String, val targetDate: String) : AiChatSendRes()
     data class Err(val message: String) : AiChatSendRes()
 }
@@ -125,7 +127,7 @@ private object AiChatRuntime {
         saveAiStore(file, next)
     }
 
-    fun sendPending(ctx: Context, file: File, chatId: String, onlyIds: Set<String>? = null) {
+    fun sendPending(ctx: Context, file: File, chatId: String, onlyIds: Set<String>? = null, lockManager: LockManager? = null) {
         if (sendingFlow.value) return
         val prefs = ctx.getSharedPreferences("anti_procrastinacion_prefs", Context.MODE_PRIVATE)
         val cur = ensureLoaded(file)
@@ -136,16 +138,21 @@ private object AiChatRuntime {
             chat.messages.filter { it.role == "user" && (it.status == "pending" || it.status == "error") }
         }
         if (batch.isEmpty()) return
-        if (!SyncGuard.isNetworkAllowed(ctx)) {
-            noticeFlow.value = "Sin Wi-Fi: órdenes guardadas en espera"
-            return
+        val useExternalApi = chat.mode == "api"
+        var base = ""
+        var cookie = ""
+        if (!useExternalApi) {
+            if (!SyncGuard.isNetworkAllowed(ctx)) {
+                noticeFlow.value = "Sin Wi-Fi: órdenes guardadas en espera"
+                return
+            }
+            cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "").orEmpty()
+            if (cookie.isBlank()) {
+                noticeFlow.value = "Inicia sesión en OEMB Cloud (Mi Cuenta)"
+                return
+            }
+            base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
         }
-        val cookie = prefs.getString(SyncGuard.KEY_OEMB_COOKIE, "").orEmpty()
-        if (cookie.isBlank()) {
-            noticeFlow.value = "Inicia sesión en OEMB Cloud (Mi Cuenta)"
-            return
-        }
-        val base = prefs.getString(SyncGuard.KEY_OEMB_URL, "http://192.168.1.14:8080") ?: "http://192.168.1.14:8080"
         val ids = batch.map { it.id }.toSet()
         inFlightIds.addAll(ids)
         sendingFlow.value = true
@@ -158,7 +165,11 @@ private object AiChatRuntime {
         }))
         scope.launch {
             try {
-                val res = postAiChatBatch(base, cookie, batch)
+                val res = if (useExternalApi) {
+                    ExternalLlmRouter.runWithFailover(ctx, lockManager, batch)
+                } else {
+                    postAiChatBatch(base, cookie, batch)
+                }
                 synchronized(ioLock) {
                     val latest = ensureLoaded(file)
                     val updated = latest.copy(sessions = latest.sessions.map { s ->
@@ -204,6 +215,7 @@ private object AiChatRuntime {
  */
 @Composable
 fun AiChatScreen(
+    lockManager: LockManager? = null,
     onBack: () -> Unit,
     onOpenPlanner: (String) -> Unit = {}
 ) {
@@ -221,6 +233,7 @@ fun AiChatScreen(
     var input by remember { mutableStateOf("") }
     var pendingAttachments by remember { mutableStateOf<List<AiAttachment>>(emptyList()) }
     var showChatsDialog by remember { mutableStateOf(false) }
+    var showApiConfig by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     val active = store.sessions.firstOrNull { it.id == store.activeId } ?: store.sessions.first()
@@ -254,7 +267,7 @@ fun AiChatScreen(
     }
 
     fun sendPendingForChat(chatId: String, onlyIds: Set<String>? = null) {
-        AiChatRuntime.sendPending(appCtx, storeFile, chatId, onlyIds)
+        AiChatRuntime.sendPending(appCtx, storeFile, chatId, onlyIds, lockManager)
     }
 
     fun discardPendingForChat(chatId: String) {
@@ -283,7 +296,7 @@ fun AiChatScreen(
         updateActive { it.copy(title = newTitle, messages = it.messages + userMsg, updatedAt = System.currentTimeMillis()) }
         if (prefill == null) input = ""
         pendingAttachments = emptyList()
-        if (active.mode == "cloud") sendPendingForChat(active.id, setOf(userMsg.id))
+        if (active.mode == "cloud" || active.mode == "api") sendPendingForChat(active.id, setOf(userMsg.id))
         else AiChatRuntime.noticeFlow.value = "Guardado en espera (modo offline)"
     }
 
@@ -332,10 +345,17 @@ fun AiChatScreen(
             Column(modifier = Modifier.weight(1f)) {
                 Text(active.title, fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = ZenCharcoal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (active.mode == "cloud") "Nube · Antigravity" else "En espera · sin enviar",
+                    when (active.mode) {
+                        "cloud" -> "Nube · Antigravity"
+                        "api" -> "API Externa · Failover (sin PC)"
+                        else -> "En espera · sin enviar"
+                    },
                     fontSize = 11.sp,
                     color = ZenSage
                 )
+            }
+            IconButton(onClick = { showApiConfig = true }) {
+                Icon(Icons.Default.Settings, contentDescription = "Configurar APIs externas", tint = ZenCharcoal)
             }
             Text(
                 text = "Chats (${store.sessions.size})",
@@ -359,7 +379,7 @@ fun AiChatScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("cloud" to "Nube (Antigravity)", "standby" to "En espera (offline)").forEach { (k, label) ->
+            listOf("cloud" to "Nube (Antigravity)", "api" to "API Externa", "standby" to "En espera").forEach { (k, label) ->
                 val sel = active.mode == k
                 Text(
                     text = label,
@@ -650,6 +670,10 @@ fun AiChatScreen(
                 TextButton(onClick = { showChatsDialog = false }) { Text("Cerrar", color = ZenSage) }
             }
         )
+    }
+
+    if (showApiConfig) {
+        ExternalLlmConfigDialog(ctx = appCtx, onDismiss = { showApiConfig = false })
     }
 }
 
